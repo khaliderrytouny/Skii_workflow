@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skaii Service — CRM interne & Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #fafafa;
+    --gray-50: #f7f7f7;
+    --gray-100: #efefef;
+    --gray-200: #e0e0e0;
+    --gray-400: #999;
+    --gray-600: #555;
+    --gray-800: #222;
+    --accent-green: #1a7a4a;
+    --accent-blue: #1a3a7a;
+    --accent-purple: #4a1a7a;
+    --accent-amber: #c47a1a;
+    --sidebar-w: 260px;
+    --header-h: 64px;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 24px rgba(0,0,0,0.08);
+    --transition: all 0.2s ease;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--gray-50);
+    color: var(--black);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--white);
+    border-right: 1px solid var(--gray-200);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .sidebar-logo .brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .sidebar-logo .brand span { font-style: italic; font-weight: 400; color: var(--gray-400); }
+  .sidebar-logo .crm-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-top: 2px;
+  }
+
+  .sidebar-section { padding: 16px 12px 0; }
+  .sidebar-section-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    padding: 0 8px 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--gray-600);
+    transition: var(--transition);
+    margin-bottom: 2px;
+    font-weight: 400;
+    font-size: 13.5px;
+  }
+  .nav-item:hover { background: var(--gray-50); color: var(--black); }
+  .nav-item.active { background: var(--black); color: var(--white); }
+  .nav-item .icon { width: 18px; text-align: center; font-size: 15px; }
+  .nav-item .badge {
+    margin-left: auto;
+    background: var(--black);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+  .nav-item.active .badge { background: var(--white); color: var(--black); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 12px;
+    border-top: 1px solid var(--gray-100);
+  }
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .user-card:hover { background: var(--gray-50); }
+  .avatar {
+    width: 34px; height: 34px;
+    background: var(--black);
+    color: var(--white);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-weight: 600; font-size: 13px; }
+  .user-role { font-size: 11px; color: var(--gray-400); }
+
+  /* ── MAIN ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .topbar {
+    height: var(--header-h);
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .topbar-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    flex: 1;
+  }
+  .topbar-title span { font-style: italic; font-weight: 400; color: var(--gray-400); font-size: 16px; margin-left: 8px; }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 8px 14px;
+    width: 220px;
+  }
+  .search-box input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--black);
+    width: 100%;
+  }
+  .search-box input::placeholder { color: var(--gray-400); }
+
+  .topbar-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: var(--transition);
+  }
+  .btn-primary { background: var(--black); color: var(--white); }
+  .btn-primary:hover { background: var(--gray-800); }
+  .btn-outline { background: transparent; color: var(--black); border: 1px solid var(--gray-200); }
+  .btn-outline:hover { background: var(--gray-50); }
+  .notif-bell {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+  }
+  .notif-bell:hover { background: var(--gray-50); }
+  .notif-dot {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 7px; height: 7px;
+    background: #e53e3e;
+    border-radius: 50%;
+    border: 1.5px solid var(--white);
+  }
+
+  /* ── CONTENT ── */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+  }
+
+  /* ── PAGE SECTIONS ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── DASHBOARD ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 22px 22px 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .kpi-card.green::before { background: var(--accent-green); }
+  .kpi-card.blue::before { background: var(--accent-blue); }
+  .kpi-card.purple::before { background: var(--accent-purple); }
+  .kpi-card.amber::before { background: var(--accent-amber); }
+
+  .kpi-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray-400); margin-bottom: 10px; }
+  .kpi-value { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 700; line-height: 1; margin-bottom: 8px; }
+  .kpi-sub { font-size: 12px; color: var(--gray-400); display: flex; align-items: center; gap: 4px; }
+  .kpi-sub .up { color: var(--accent-green); }
+  .kpi-sub .down { color: #e53e3e; }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .dashboard-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px 16px;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .card-title { font-weight: 600; font-size: 14px; }
+  .card-sub { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+  .card-body { padding: 18px 22px; }
+  .card-link { font-size: 12px; color: var(--gray-400); cursor: pointer; transition: var(--transition); }
+  .card-link:hover { color: var(--black); }
+
+  /* ── CHART BAR ── */
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 0 0 8px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--gray-100); transition: height 0.6s cubic-bezier(.4,0,.2,1); cursor: pointer; }
+  .bar:hover { opacity: 0.8; }
+  .bar.filled { background: var(--black); }
+  .bar.accent { background: var(--gray-200); }
+  .bar-label { font-size: 10px; color: var(--gray-400); }
+
+  /* ── MINI DONUT ── */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray-400); padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--gray-100); }
+  .data-table td { padding: 13px 14px; border-bottom: 1px solid var(--gray-100); font-size: 13px; vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--gray-50); }
+  .data-table .name-cell { font-weight: 500; }
+  .data-table .muted { color: var(--gray-400); }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    gap: 4px;
+  }
+  .status-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+  .badge-active { background: #e6f4ee; color: #1a7a4a; }
+  .badge-active::before { background: #1a7a4a; }
+  .badge-pending { background: #fff8e6; color: #c47a1a; }
+  .badge-pending::before { background: #c47a1a; }
+  .badge-done { background: #f0f0f0; color: #555; }
+  .badge-done::before { background: #999; }
+  .badge-cancel { background: #fee; color: #e53e3e; }
+  .badge-cancel::before { background: #e53e3e; }
+  .badge-prospect { background: #eef0fe; color: #3a5ad9; }
+  .badge-prospect::before { background: #3a5ad9; }
+
+  .priority-high { color: #e53e3e; font-weight: 600; }
+  .priority-med { color: #c47a1a; font-weight: 600; }
+  .priority-low { color: #1a7a4a; font-weight: 600; }
+
+  /* ── AVATAR LIST ── */
+  .avatars { display: flex; }
+  .avatars .av {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    border: 2px solid var(--white);
+    margin-left: -6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--white);
+  }
+  .avatars .av:first-child { margin-left: 0; }
+
+  /* ── PROGRESS ── */
+  .progress-bar { height: 4px; background: var(--gray-100); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; background: var(--black); transition: width 0.6s ease; }
+  .progress-fill.green { background: var(--accent-green); }
+  .progress-fill.blue { background: var(--accent-blue); }
+  .progress-fill.amber { background: var(--accent-amber); }
+
+  /* ── ACTIVITY ── */
+  .activity-list { display: flex; flex-direction: column; gap: 0; }
+  .activity-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-100);
+    align-items: flex-start;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-icon {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .ai-green { background: #e6f4ee; }
+  .ai-blue { background: #e6eef4; }
+  .ai-amber { background: #fff4e6; }
+  .ai-purple { background: #f0e6f4; }
+  .activity-text { flex: 1; }
+  .activity-text strong { font-weight: 600; }
+  .activity-time { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+
+  /* ── SERVICE TAGS ── */
+  .service-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--gray-100);
+    color: var(--gray-600);
+  }
+  .tag-seo { background: #e6f4ee; color: #1a7a4a; }
+  .tag-social { background: #eef0fe; color: #3a5ad9; }
+  .tag-ads { background: #fff4e6; color: #c47a1a; }
+  .tag-web { background: #f0e6f4; color: #6a1a9a; }
+  .tag-content { background: #fef0e6; color: #9a3a1a; }
+  .tag-email { background: #e6f4f8; color: #1a6a7a; }
+  .tag-branding { background: #f8f0e6; color: #7a5a1a; }
+  .tag-video { background: #fee6e6; color: #9a1a1a; }
+
+  /* ── PIPELINE ── */
+  .pipeline-cols {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    padding: 4px 0;
+  }
+  .pipeline-col-header {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    padding: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pipeline-col-count {
+    background: var(--gray-100);
+    color: var(--gray-600);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+  }
+  .pipeline-card {
+    background: var(--white);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: var(--transition);
+    border-left: 3px solid transparent;
+  }
+  .pipeline-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .pipeline-card.green { border-left-color: var(--accent-green); }
+  .pipeline-card.blue { border-left-color: var(--accent-blue); }
+  .pipeline-card.amber { border-left-color: var(--accent-amber); }
+  .pipeline-card.purple { border-left-color: var(--accent-purple); }
+  .pipeline-card.red { border-left-color: #e53e3e; }
+  .pc-name { font-weight: 600; font-size: 12.5px; margin-bottom: 4px; }
+  .pc-value { font-size: 13px; font-family: 'Playfair Display', serif; color: var(--black); margin-bottom: 6px; }
+  .pc-footer { display: flex; align-items: center; justify-content: space-between; }
+
+  /* ── FILTER ROW ── */
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .filter-pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--gray-200);
+    background: var(--white);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .filter-pill:hover { border-color: var(--black); }
+  .filter-pill.active { background: var(--black); color: var(--white); border-color: var(--black); }
+  .ml-auto { margin-left: auto; }
+
+  /* ── FINANCE SPECIFIC ── */
+  .finance-big {
+    font-family: 'Playfair Display', serif;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    margin: 12px 0 6px;
+  }
+  .finance-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray-400); }
+
+  /* ── INVOICE TABLE ── */
+  .inv-status { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .inv-stat-box {
+    flex: 1;
+    min-width: 120px;
+    background: var(--white);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border-top: 3px solid transparent;
+  }
+  .inv-stat-box.green { border-top-color: var(--accent-green); }
+  .inv-stat-box.amber { border-top-color: var(--accent-amber); }
+  .inv-stat-box.red { border-top-color: #e53e3e; }
+  .inv-stat-box.blue { border-top-color: var(--accent-blue); }
+  .inv-stat-label { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); font-weight: 600; margin-bottom: 6px; }
+  .inv-stat-val { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; }
+
+  /* ── TEAM ── */
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .team-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    transition: var(--transition);
+    cursor: pointer;
+  }
+  .team-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .team-avatar {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 auto 12px;
+    color: var(--white);
+  }
+  .team-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .team-role { font-size: 12px; color: var(--gray-400); margin-bottom: 12px; }
+  .team-stats { display: flex; gap: 10px; justify-content: center; }
+  .team-stat { font-size: 11px; color: var(--gray-400); }
+  .team-stat strong { display: block; font-size: 14px; font-weight: 700; color: var(--black); }
+
+  /* ── TASK ── */
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-100);
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .task-item:hover { opacity: 0.8; }
+  .task-item:last-child { border-bottom: none; }
+  .task-check {
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    border: 2px solid var(--gray-200);
+    flex-shrink: 0;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+  .task-check.checked { background: var(--black); border-color: var(--black); color: var(--white); }
+  .task-text { flex: 1; }
+  .task-name { font-size: 13px; font-weight: 500; }
+  .task-meta { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+  .task-name.done { text-decoration: line-through; color: var(--gray-400); }
+
+  /* ── DETAIL PANEL ── */
+  .two-col { display: grid; grid-template-columns: 3fr 1fr; gap: 20px; }
+  .detail-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray-400); margin-bottom: 4px; }
+  .detail-val { font-size: 13px; font-weight: 500; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .timeline-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+  .timeline-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--black); margin-top: 5px; flex-shrink: 0; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 2px; }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; }
+  .section-sub { font-size: 12px; color: var(--gray-400); margin-top: 3px; }
+
+  /* ── QUICK STATS ROW ── */
+  .quick-stats { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .qs-item { flex: 1; min-width: 140px; }
+  .qs-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-400); font-weight: 600; }
+  .qs-val { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; }
+  .qs-change { font-size: 11px; }
+
+  /* ── MODAL OVERLAY ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 32px;
+    width: 520px;
+    max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); margin-bottom: 6px; }
+  .form-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: var(--transition);
+    background: var(--white);
+    color: var(--black);
+  }
+  .form-input:focus { border-color: var(--black); }
+  select.form-input { cursor: pointer; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-footer { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+  /* ── NOTIFICATION ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--black);
+    color: var(--white);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(.4,0,.2,1);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── KANBAN TASK ── */
+  .kanban-col {
+    background: var(--gray-50);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 300px;
+  }
+
+  /* ── REPORT ── */
+  .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .perf-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+  .perf-row:last-child { border-bottom: none; }
+  .perf-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .perf-bar-wrap { flex: 2; }
+  .perf-val { font-size: 13px; font-weight: 600; width: 60px; text-align: right; }
+
+.wf-login{position:fixed;inset:0;background:var(--gray-50);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px}
+.wf-login .modal{width:440px}.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 16px;max-height:230px;overflow:auto}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0}.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+body.team .crm-only{display:none}#page-wf form{margin:10px 0}#page-wf details summary{cursor:pointer}#page-wf a{color:var(--accent-blue)}
+.card-body .topbar-btn{margin-top:4px}.sidebar .nav-item .badge{margin-left:auto}@media(max-width:900px){.kpi-grid,.dashboard-grid,.dashboard-grid-3{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">skaii<span>.service</span></div>
+    <div class="crm-tag">CRM · Cuisine interne</div>
+  </div>
+
+  <div class="sidebar-section" id="wfNav"></div>
+  <div class="sidebar-section crm-only">
+    <div class="sidebar-section-label">Principal</div>
+    <div class="nav-item active" onclick="navigate('dashboard', this)">
+      <span class="icon">◈</span> Tableau de Bord
+    </div>
+    <div class="nav-item" onclick="navigate('pipeline', this)">
+      <span class="icon">⬡</span> Pipeline CRM
+      <span class="badge">12</span>
+    </div>
+    <div class="nav-item" onclick="navigate('clients', this)">
+      <span class="icon">◎</span> Clients
+      <span class="badge">307</span>
+    </div>
+    <div class="nav-item" onclick="navigate('projets', this)">
+      <span class="icon">▣</span> Projets
+    </div>
+    <div class="nav-item" onclick="navigate('taches', this)">
+      <span class="icon">◫</span> Tâches
+    </div>
+  </div>
+
+  <div class="sidebar-section crm-only">
+    <div class="sidebar-section-label">Finance</div>
+    <div class="nav-item" onclick="navigate('facturation', this)">
+      <span class="icon">◰</span> Facturation
+    </div>
+    <div class="nav-item" onclick="navigate('devis', this)">
+      <span class="icon">◱</span> Devis & Contrats
+    </div>
+    <div class="nav-item" onclick="navigate('finance', this)">
+      <span class="icon">◲</span> Finance & Trésorerie
+    </div>
+  </div>
+
+  <div class="sidebar-section crm-only">
+    <div class="sidebar-section-label">Services</div>
+    <div class="nav-item" onclick="navigate('marketing', this)">
+      <span class="icon">◯</span> Campagnes
+    </div>
+    <div class="nav-item" onclick="navigate('rapports', this)">
+      <span class="icon">◍</span> Rapports & KPI
+    </div>
+    <div class="nav-item" onclick="navigate('equipe', this)">
+      <span class="icon">◑</span> Équipe & RH
+    </div>
+  </div>
+
+  <div class="sidebar-section crm-only">
+    <div class="sidebar-section-label">Système</div>
+    <div class="nav-item" onclick="navigate('parametres', this)">
+      <span class="icon">◐</span> Paramètres
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar" id="uAv">SS</div>
+      <div class="user-info">
+        <div class="user-name" id="uName">—</div>
+        <div class="user-role" id="uRole">—</div>
+      </div>
+      <span style="color:var(--gray-400);font-size:12px;">›</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">Tableau de Bord <span id="pageSubtitle">Vue Générale</span></div>
+    <div class="search-box">
+      <span style="color:var(--gray-400);">⌕</span>
+      <input type="text" placeholder="Rechercher…">
+    </div>
+    <button class="topbar-btn btn-outline" onclick="WF.exp()">⬆ Export</button>
+    <button class="topbar-btn btn-primary" id="primaryBtn" onclick="openModal()">+ Nouveau</button>
+    <div class="notif-bell" onclick="showToast('🔔 5 nouvelles notifications')">
+      🔔
+      <div class="notif-dot"></div>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <div class="content">
+<div class="page" id="page-wf"></div>
+
+    <!-- ══════════════════════════════════════
+         DASHBOARD
+    ══════════════════════════════════════ -->
+    <div class="page active" id="page-dashboard">
+
+      <div class="kpi-grid">
+        <div class="kpi-card green">
+          <div class="kpi-label">Chiffre d'affaires — Mai</div>
+          <div class="kpi-value">1,04M</div>
+          <div class="kpi-sub"><span class="up">▲ 8,3%</span> vs avril — Objectif : 1M MAD</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Clients Actifs</div>
+          <div class="kpi-value">307</div>
+          <div class="kpi-sub"><span class="up">▲ 22</span> nouveaux ce mois</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">Projets en Cours</div>
+          <div class="kpi-value">84</div>
+          <div class="kpi-sub"><span class="up">▲ 12</span> livrés cette semaine</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Taux de Satisfaction</div>
+          <div class="kpi-value">98%</div>
+          <div class="kpi-sub"><span class="up">▲ 2pts</span> — Enquête mai 2026</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Revenue Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Revenus Mensuels</div>
+              <div class="card-sub">12 derniers mois · En MAD</div>
+            </div>
+            <span class="card-link">Détails →</span>
+          </div>
+          <div class="card-body">
+            <div class="bar-chart" id="revenueChart"></div>
+            <div style="display:flex;gap:16px;margin-top:8px;">
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray-400);">
+                <div style="width:10px;height:10px;background:var(--black);border-radius:2px;"></div> Revenus
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray-400);">
+                <div style="width:10px;height:10px;background:var(--gray-200);border-radius:2px;"></div> Objectif
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Service Mix -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Mix de Services</div>
+              <div class="card-sub">Répartition CA mai</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="donut-wrap">
+              <svg width="90" height="90" viewBox="0 0 90 90">
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#efefef" stroke-width="10"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#0a0a0a" stroke-width="10"
+                  stroke-dasharray="66 154" stroke-dashoffset="0" transform="rotate(-90 45 45)"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#1a7a4a" stroke-width="10"
+                  stroke-dasharray="44 176" stroke-dashoffset="-66" transform="rotate(-90 45 45)"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#1a3a7a" stroke-width="10"
+                  stroke-dasharray="33 187" stroke-dashoffset="-110" transform="rotate(-90 45 45)"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#c47a1a" stroke-width="10"
+                  stroke-dasharray="22 198" stroke-dashoffset="-143" transform="rotate(-90 45 45)"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#4a1a7a" stroke-width="10"
+                  stroke-dasharray="55 165" stroke-dashoffset="-165" transform="rotate(-90 45 45)"/>
+              </svg>
+              <div class="donut-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#0a0a0a"></div> Pub & Ads <span style="margin-left:auto;font-weight:600;">30%</span></div>
+                <div class="legend-item"><div class="legend-dot" style="background:#1a7a4a"></div> SEO/SEM <span style="margin-left:auto;font-weight:600;">20%</span></div>
+                <div class="legend-item"><div class="legend-dot" style="background:#1a3a7a"></div> Web Dev <span style="margin-left:auto;font-weight:600;">15%</span></div>
+                <div class="legend-item"><div class="legend-dot" style="background:#c47a1a"></div> Social <span style="margin-left:auto;font-weight:600;">10%</span></div>
+                <div class="legend-item"><div class="legend-dot" style="background:#4a1a7a"></div> Autres <span style="margin-left:auto;font-weight:600;">25%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid-3">
+        <!-- Recent Clients -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Derniers Clients</div>
+            <span class="card-link" onclick="navigate('clients', document.querySelector('.nav-item:nth-child(3)'))">Voir tous →</span>
+          </div>
+          <div class="card-body" style="padding:0 22px;">
+            <table class="data-table">
+              <tbody>
+                <tr><td><div class="name-cell">Marrakech Luxe Hotels</div><div class="muted" style="font-size:11px;">Hôtellerie</div></td><td><span class="status-badge badge-active">Actif</span></td><td class="muted">24 000 MAD</td></tr>
+                <tr><td><div class="name-cell">Atlas Pharma SARL</div><div class="muted" style="font-size:11px;">Pharmacie</div></td><td><span class="status-badge badge-active">Actif</span></td><td class="muted">18 500 MAD</td></tr>
+                <tr><td><div class="name-cell">CasaImmo Pro</div><div class="muted" style="font-size:11px;">Immobilier</div></td><td><span class="status-badge badge-pending">En cours</span></td><td class="muted">32 000 MAD</td></tr>
+                <tr><td><div class="name-cell">NovaTech Solutions</div><div class="muted" style="font-size:11px;">Tech</div></td><td><span class="status-badge badge-active">Actif</span></td><td class="muted">14 000 MAD</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tasks Today -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Tâches du Jour</div>
+            <span class="card-link" onclick="navigate('taches', document.querySelectorAll('.nav-item')[4])">Voir tout →</span>
+          </div>
+          <div class="card-body" style="padding:0 22px;">
+            <div class="task-item" onclick="toggleTask(this)">
+              <div class="task-check checked">✓</div>
+              <div class="task-text"><div class="task-name done">Brief Atlas Pharma — SEO</div><div class="task-meta">Mohamed · 09:00</div></div>
+              <span class="priority-low">Bas</span>
+            </div>
+            <div class="task-item" onclick="toggleTask(this)">
+              <div class="task-check"></div>
+              <div class="task-text"><div class="task-name">Rapport mensuel CasaImmo</div><div class="task-meta">Yasmine · 11:00</div></div>
+              <span class="priority-high">Haut</span>
+            </div>
+            <div class="task-item" onclick="toggleTask(this)">
+              <div class="task-check"></div>
+              <div class="task-text"><div class="task-name">Review créa — Marrakech Luxe</div><div class="task-meta">Équipe Design · 14:00</div></div>
+              <span class="priority-med">Moy.</span>
+            </div>
+            <div class="task-item" onclick="toggleTask(this)">
+              <div class="task-check"></div>
+              <div class="task-text"><div class="task-name">Appel commercial NovaTech</div><div class="task-meta">Karim · 16:30</div></div>
+              <span class="priority-high">Haut</span>
+            </div>
+            <div class="task-item" onclick="toggleTask(this)">
+              <div class="task-check checked">✓</div>
+              <div class="task-text"><div class="task-name done">Envoi facture #INV-0891</div><div class="task-meta">Comptabilité · 08:00</div></div>
+              <span class="priority-low">Bas</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Activité Récente</div>
+          </div>
+          <div class="card-body" style="padding:0 22px;">
+            <div class="activity-list">
+              <div class="activity-item">
+                <div class="activity-icon ai-green">💰</div>
+                <div class="activity-text">
+                  <div><strong>Paiement reçu</strong> — Atlas Pharma · 18 500 MAD</div>
+                  <div class="activity-time">Il y a 12 min</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon ai-blue">📋</div>
+                <div class="activity-text">
+                  <div><strong>Nouveau devis</strong> accepté — CasaImmo Pro</div>
+                  <div class="activity-time">Il y a 45 min</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon ai-amber">🚀</div>
+                <div class="activity-text">
+                  <div><strong>Campagne lancée</strong> — Google Ads NovaTech</div>
+                  <div class="activity-time">Il y a 1h 20</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon ai-purple">👤</div>
+                <div class="activity-text">
+                  <div><strong>Nouveau prospect</strong> — Jardin Bio SARL</div>
+                  <div class="activity-time">Il y a 2h</div>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon ai-green">✅</div>
+                <div class="activity-text">
+                  <div><strong>Projet livré</strong> — Site Web Océan Travel</div>
+                  <div class="activity-time">Il y a 3h</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Objectives -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Objectifs Mai 2026</div>
+          <span class="card-sub" style="font-size:12px;">Progression globale : 86%</span>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;">
+            <div><div class="detail-label">Chiffre d'Affaires</div><div style="font-size:18px;font-family:'Playfair Display',serif;font-weight:700;margin:6px 0 8px;">1 040 000 / 1 000 000</div><div class="progress-bar"><div class="progress-fill green" style="width:100%"></div></div><div style="font-size:11px;color:var(--accent-green);margin-top:4px;">▲ Atteint !</div></div>
+            <div><div class="detail-label">Nouveaux Clients</div><div style="font-size:18px;font-family:'Playfair Display',serif;font-weight:700;margin:6px 0 8px;">22 / 30</div><div class="progress-bar"><div class="progress-fill blue" style="width:73%"></div></div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">73% · 8 restants</div></div>
+            <div><div class="detail-label">Projets Livrés</div><div style="font-size:18px;font-family:'Playfair Display',serif;font-weight:700;margin:6px 0 8px;">68 / 80</div><div class="progress-bar"><div class="progress-fill amber" style="width:85%"></div></div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">85% · 12 restants</div></div>
+            <div><div class="detail-label">Satisfaction Client</div><div style="font-size:18px;font-family:'Playfair Display',serif;font-weight:700;margin:6px 0 8px;">98% / 95%</div><div class="progress-bar"><div class="progress-fill green" style="width:100%"></div></div><div style="font-size:11px;color:var(--accent-green);margin-top:4px;">▲ Dépassé !</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         PIPELINE CRM
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-pipeline">
+      <div class="section-header">
+        <div><div class="section-title">Pipeline CRM</div><div class="section-sub">Gestion du cycle de vente — 12 opportunités actives</div></div>
+        <div style="display:flex;gap:10px;">
+          <button class="topbar-btn btn-outline">⚙ Filtres</button>
+          <button class="topbar-btn btn-primary" onclick="openModal()">+ Opportunité</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+        <div class="inv-stat-box green"><div class="inv-stat-label">Total Pipeline</div><div class="inv-stat-val">485 000 MAD</div></div>
+        <div class="inv-stat-box blue"><div class="inv-stat-label">En Négociation</div><div class="inv-stat-val">220 000 MAD</div></div>
+        <div class="inv-stat-box amber"><div class="inv-stat-label">Taux de Conversion</div><div class="inv-stat-val">34%</div></div>
+        <div class="inv-stat-box" style="border-top-color:var(--accent-purple)"><div class="inv-stat-label">Durée Moy. Cycle</div><div class="inv-stat-val">18 jours</div></div>
+      </div>
+
+      <div class="pipeline-cols">
+        <div>
+          <div class="pipeline-col-header">Prospect <span class="pipeline-col-count">4</span></div>
+          <div class="pipeline-card blue" onclick="showToast('📋 Jardin Bio SARL ouvert')"><div class="pc-name">Jardin Bio SARL</div><div class="pc-value">28 000 MAD</div><div class="pc-footer"><span class="service-tag tag-social">Social Media</span><span style="font-size:11px;color:var(--gray-400);">J+3</span></div></div>
+          <div class="pipeline-card blue" onclick="showToast('📋 Casablanca Events ouvert')"><div class="pc-name">Casablanca Events</div><div class="pc-value">15 000 MAD</div><div class="pc-footer"><span class="service-tag tag-content">Content</span><span style="font-size:11px;color:var(--gray-400);">J+7</span></div></div>
+          <div class="pipeline-card blue"><div class="pc-name">SportZone Maroc</div><div class="pc-value">42 000 MAD</div><div class="pc-footer"><span class="service-tag tag-web">Web Dev</span><span style="font-size:11px;color:var(--gray-400);">J+5</span></div></div>
+          <div class="pipeline-card blue"><div class="pc-name">FinTech Maghreb</div><div class="pc-value">60 000 MAD</div><div class="pc-footer"><span class="service-tag tag-ads">Google Ads</span><span style="font-size:11px;color:var(--gray-400);">J+1</span></div></div>
+        </div>
+        <div>
+          <div class="pipeline-col-header">Qualifié <span class="pipeline-col-count">3</span></div>
+          <div class="pipeline-card green"><div class="pc-name">Riad Collection</div><div class="pc-value">55 000 MAD</div><div class="pc-footer"><span class="service-tag tag-seo">SEO</span><span style="font-size:11px;color:var(--gray-400);">J+10</span></div></div>
+          <div class="pipeline-card green"><div class="pc-name">MedTech Casablanca</div><div class="pc-value">80 000 MAD</div><div class="pc-footer"><span class="service-tag tag-ads">Ads</span><span style="font-size:11px;color:var(--gray-400);">J+6</span></div></div>
+          <div class="pipeline-card green"><div class="pc-name">École Prestige</div><div class="pc-value">22 000 MAD</div><div class="pc-footer"><span class="service-tag tag-email">Email</span><span style="font-size:11px;color:var(--gray-400);">J+14</span></div></div>
+        </div>
+        <div>
+          <div class="pipeline-col-header">Proposition <span class="pipeline-col-count">2</span></div>
+          <div class="pipeline-card amber"><div class="pc-name">AutoLuxe Maroc</div><div class="pc-value">95 000 MAD</div><div class="pc-footer"><span class="service-tag tag-video">Vidéo</span><span style="font-size:11px;color:var(--gray-400);">J+4</span></div></div>
+          <div class="pipeline-card amber"><div class="pc-name">Agro-Export Atlas</div><div class="pc-value">38 000 MAD</div><div class="pc-footer"><span class="service-tag tag-branding">Branding</span><span style="font-size:11px;color:var(--gray-400);">J+8</span></div></div>
+        </div>
+        <div>
+          <div class="pipeline-col-header">Négociation <span class="pipeline-col-count">2</span></div>
+          <div class="pipeline-card purple"><div class="pc-name">Clinique Santé Plus</div><div class="pc-value">120 000 MAD</div><div class="pc-footer"><span class="service-tag tag-seo">SEO + Ads</span><span style="font-size:11px;color:var(--gray-400);">J+2</span></div></div>
+          <div class="pipeline-card purple"><div class="pc-name">ImmoGrand Prestige</div><div class="pc-value">75 000 MAD</div><div class="pc-footer"><span class="service-tag tag-social">Social</span><span style="font-size:11px;color:var(--gray-400);">J+9</span></div></div>
+        </div>
+        <div>
+          <div class="pipeline-col-header">Gagné / Perdu <span class="pipeline-col-count">1/0</span></div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-green);"><div class="pc-name">NovaTech Solutions ✓</div><div class="pc-value">14 000 MAD</div><div class="pc-footer"><span class="status-badge badge-active">Gagné</span><span style="font-size:11px;color:var(--gray-400);">Hier</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         CLIENTS
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-clients">
+      <div class="section-header">
+        <div><div class="section-title">Clients</div><div class="section-sub">307 clients actifs — Tous secteurs confondus</div></div>
+        <button class="topbar-btn btn-primary" onclick="openModal()">+ Nouveau Client</button>
+      </div>
+      <div class="filter-row">
+        <button class="filter-pill active" onclick="filterPill(this)">Tous (307)</button>
+        <button class="filter-pill" onclick="filterPill(this)">Actifs (271)</button>
+        <button class="filter-pill" onclick="filterPill(this)">En Pause (24)</button>
+        <button class="filter-pill" onclick="filterPill(this)">Prospects (12)</button>
+        <button class="filter-pill" onclick="filterPill(this)">Hôtellerie</button>
+        <button class="filter-pill" onclick="filterPill(this)">Immobilier</button>
+        <button class="filter-pill" onclick="filterPill(this)">Santé</button>
+        <button class="filter-pill" onclick="filterPill(this)">E-Commerce</button>
+        <button class="filter-pill" onclick="filterPill(this)">Tech</button>
+        <select class="filter-pill" style="padding-right:20px;">
+          <option>Trier par : Revenus ↓</option>
+          <option>Trier par : Nom A-Z</option>
+          <option>Trier par : Date ajout</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="padding:0;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Secteur</th>
+                <th>Services</th>
+                <th>Responsable</th>
+                <th>CA Mensuel</th>
+                <th>Statut</th>
+                <th>Fidélité</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr onclick="showToast('📂 Fiche Marrakech Luxe Hotels ouverte')">
+                <td><div class="name-cell">Marrakech Luxe Hotels</div><div class="muted">contact@luxehotels.ma</div></td>
+                <td class="muted">Hôtellerie</td>
+                <td><span class="service-tag tag-seo">SEO</span> <span class="service-tag tag-ads">Ads</span></td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="av" style="background:#1a3a7a;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;">YB</div> Yasmine</div></td>
+                <td class="name-cell">24 000 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+                <td><span style="color:var(--accent-amber);">★★★★★</span></td>
+                <td><button class="topbar-btn btn-outline" style="padding:5px 10px;font-size:11px;" onclick="showToast('✏️ Édition ouverte')">Éditer</button></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">Atlas Pharma SARL</div><div class="muted">admin@atlaspharma.ma</div></td>
+                <td class="muted">Pharmacie</td>
+                <td><span class="service-tag tag-social">Social</span> <span class="service-tag tag-content">Content</span></td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="av" style="background:#1a7a4a;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;">MA</div> Mohamed</div></td>
+                <td class="name-cell">18 500 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+                <td><span style="color:var(--accent-amber);">★★★★☆</span></td>
+                <td><button class="topbar-btn btn-outline" style="padding:5px 10px;font-size:11px;">Éditer</button></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">CasaImmo Pro</div><div class="muted">info@casaimmo.ma</div></td>
+                <td class="muted">Immobilier</td>
+                <td><span class="service-tag tag-web">Web</span> <span class="service-tag tag-seo">SEO</span></td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="av" style="background:#4a1a7a;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;">KB</div> Karim</div></td>
+                <td class="name-cell">32 000 MAD</td>
+                <td><span class="status-badge badge-pending">En cours</span></td>
+                <td><span style="color:var(--accent-amber);">★★★★★</span></td>
+                <td><button class="topbar-btn btn-outline" style="padding:5px 10px;font-size:11px;">Éditer</button></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">NovaTech Solutions</div><div class="muted">hello@novatech.ma</div></td>
+                <td class="muted">Tech/SaaS</td>
+                <td><span class="service-tag tag-ads">Google Ads</span></td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="av" style="background:#9a3a1a;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;">SA</div> Sara</div></td>
+                <td class="name-cell">14 000 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+                <td><span style="color:var(--accent-amber);">★★★☆☆</span></td>
+                <td><button class="topbar-btn btn-outline" style="padding:5px 10px;font-size:11px;">Éditer</button></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">Océan Travel Agency</div><div class="muted">contact@oceantravel.ma</div></td>
+                <td class="muted">Tourisme</td>
+                <td><span class="service-tag tag-social">Social</span> <span class="service-tag tag-video">Vidéo</span></td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="av" style="background:#1a6a7a;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;">AH</div> Amine</div></td>
+                <td class="name-cell">21 000 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+                <td><span style="color:var(--accent-amber);">★★★★★</span></td>
+                <td><button class="topbar-btn btn-outline" style="padding:5px 10px;font-size:11px;">Éditer</button></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">BioNature Cosmetics</div><div class="muted">admin@bionature.ma</div></td>
+                <td class="muted">Cosmétique</td>
+                <td><span class="service-tag tag-branding">Branding</span> <span class="service-tag tag-social">Social</span></td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="av" style="background:#1a7a4a;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;">LF</div> Leila</div></td>
+                <td class="name-cell">16 800 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+                <td><span style="color:var(--accent-amber);">★★★★☆</span></td>
+                <td><button class="topbar-btn btn-outline" style="padding:5px 10px;font-size:11px;">Éditer</button></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">AutoGarage Prestige</div><div class="muted">contact@autogp.ma</div></td>
+                <td class="muted">Automobile</td>
+                <td><span class="service-tag tag-ads">Ads</span> <span class="service-tag tag-web">Web</span></td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="av" style="background:#c47a1a;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;">RD</div> Rachid</div></td>
+                <td class="name-cell">28 500 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+                <td><span style="color:var(--accent-amber);">★★★★★</span></td>
+                <td><button class="topbar-btn btn-outline" style="padding:5px 10px;font-size:11px;">Éditer</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-top:1px solid var(--gray-100);font-size:12px;color:var(--gray-400);">
+            <span>Affichage 7 sur 307 clients</span>
+            <div style="display:flex;gap:6px;">
+              <button class="filter-pill" style="padding:4px 10px;font-size:11px;">← Préc.</button>
+              <button class="filter-pill active" style="padding:4px 10px;font-size:11px;">1</button>
+              <button class="filter-pill" style="padding:4px 10px;font-size:11px;">2</button>
+              <button class="filter-pill" style="padding:4px 10px;font-size:11px;">3</button>
+              <button class="filter-pill" style="padding:4px 10px;font-size:11px;">… 44</button>
+              <button class="filter-pill" style="padding:4px 10px;font-size:11px;">Suiv. →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         PROJETS
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-projets">
+      <div class="section-header">
+        <div><div class="section-title">Projets</div><div class="section-sub">84 projets actifs · 12 livrés cette semaine</div></div>
+        <button class="topbar-btn btn-primary" onclick="openModal()">+ Nouveau Projet</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+        <div class="inv-stat-box blue"><div class="inv-stat-label">En cours</div><div class="inv-stat-val">84</div></div>
+        <div class="inv-stat-box amber"><div class="inv-stat-label">En attente</div><div class="inv-stat-val">11</div></div>
+        <div class="inv-stat-box green"><div class="inv-stat-label">Livrés ce mois</div><div class="inv-stat-val">68</div></div>
+        <div class="inv-stat-box" style="border-top-color:#e53e3e;"><div class="inv-stat-label">En retard</div><div class="inv-stat-val" style="color:#e53e3e;">3</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="padding:0;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Projet</th><th>Client</th><th>Type</th><th>Équipe</th><th>Deadline</th><th>Progression</th><th>Budget</th><th>Statut</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="name-cell">Refonte Site + SEO</div><div class="muted">PRJ-0124</div></td>
+                <td>CasaImmo Pro</td>
+                <td><span class="service-tag tag-web">Web + SEO</span></td>
+                <td><div class="avatars"><div class="av" style="background:#1a3a7a;">YB</div><div class="av" style="background:#4a1a7a;">AH</div></div></td>
+                <td class="muted">28 mai 2026</td>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-fill blue" style="width:72%"></div></div><span style="font-size:11px;white-space:nowrap;">72%</span></div></td>
+                <td class="name-cell">32 000 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">Campagne Google Ads</div><div class="muted">PRJ-0125</div></td>
+                <td>NovaTech Solutions</td>
+                <td><span class="service-tag tag-ads">Google Ads</span></td>
+                <td><div class="avatars"><div class="av" style="background:#9a3a1a;">SA</div></div></td>
+                <td class="muted">Récurrent</td>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-fill green" style="width:90%"></div></div><span style="font-size:11px;">90%</span></div></td>
+                <td class="name-cell">14 000 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">Stratégie Social Media</div><div class="muted">PRJ-0126</div></td>
+                <td>Marrakech Luxe Hotels</td>
+                <td><span class="service-tag tag-social">Social</span></td>
+                <td><div class="avatars"><div class="av" style="background:#1a7a4a;">MA</div><div class="av" style="background:#1a6a7a;">LF</div></div></td>
+                <td class="muted">Récurrent</td>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-fill amber" style="width:55%"></div></div><span style="font-size:11px;">55%</span></div></td>
+                <td class="name-cell">24 000 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">Identité Visuelle</div><div class="muted">PRJ-0127</div></td>
+                <td>Jardin Bio SARL</td>
+                <td><span class="service-tag tag-branding">Branding</span></td>
+                <td><div class="avatars"><div class="av" style="background:#c47a1a;">RD</div></div></td>
+                <td class="muted" style="color:#e53e3e;">20 mai 2026 ⚠</td>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-fill" style="width:40%;background:#e53e3e;"></div></div><span style="font-size:11px;color:#e53e3e;">40%</span></div></td>
+                <td class="name-cell">8 500 MAD</td>
+                <td><span class="status-badge badge-cancel">En retard</span></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">Prod. Vidéo Promotionnelle</div><div class="muted">PRJ-0128</div></td>
+                <td>Océan Travel Agency</td>
+                <td><span class="service-tag tag-video">Vidéo</span></td>
+                <td><div class="avatars"><div class="av" style="background:#1a6a7a;">AH</div><div class="av" style="background:#4a1a7a;">KB</div></div></td>
+                <td class="muted">1 juin 2026</td>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-fill blue" style="width:30%"></div></div><span style="font-size:11px;">30%</span></div></td>
+                <td class="name-cell">21 000 MAD</td>
+                <td><span class="status-badge badge-pending">En cours</span></td>
+              </tr>
+              <tr>
+                <td><div class="name-cell">Email Marketing Setup</div><div class="muted">PRJ-0129</div></td>
+                <td>Atlas Pharma SARL</td>
+                <td><span class="service-tag tag-email">Email</span></td>
+                <td><div class="avatars"><div class="av" style="background:#1a7a4a;">MA</div></div></td>
+                <td class="muted">15 juin 2026</td>
+                <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-fill green" style="width:85%"></div></div><span style="font-size:11px;">85%</span></div></td>
+                <td class="name-cell">18 500 MAD</td>
+                <td><span class="status-badge badge-active">Actif</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         TÂCHES
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-taches">
+      <div class="section-header">
+        <div><div class="section-title">Gestion des Tâches</div><div class="section-sub">Vue Kanban — Sprint Mai 2026</div></div>
+        <button class="topbar-btn btn-primary" onclick="openModal()">+ Nouvelle Tâche</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+        <div class="kanban-col">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray-400);margin-bottom:12px;">À FAIRE · 8</div>
+          <div class="pipeline-card" style="border-left-color:#1a3a7a;"><div class="pc-name">Audit SEO CasaImmo</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">CasaImmo Pro</div><div class="pc-footer"><span class="service-tag tag-seo">SEO</span><span class="priority-high" style="font-size:11px;">Urgent</span></div></div>
+          <div class="pipeline-card" style="border-left-color:#1a3a7a;"><div class="pc-name">Setup Meta Ads — Atlas</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">Atlas Pharma</div><div class="pc-footer"><span class="service-tag tag-ads">Ads</span><span class="priority-med" style="font-size:11px;">Moyen</span></div></div>
+          <div class="pipeline-card" style="border-left-color:#1a3a7a;"><div class="pc-name">Rédaction 10 articles blog</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">NovaTech</div><div class="pc-footer"><span class="service-tag tag-content">Content</span><span class="priority-low" style="font-size:11px;">Bas</span></div></div>
+        </div>
+        <div class="kanban-col">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-amber);margin-bottom:12px;">EN COURS · 12</div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-amber);"><div class="pc-name">Design Posts Instagram</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">Marrakech Luxe Hotels</div><div class="pc-footer"><span class="service-tag tag-social">Social</span><span class="priority-high" style="font-size:11px;">Urgent</span></div></div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-amber);"><div class="pc-name">Optimisation Landing Page</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">CasaImmo Pro</div><div class="pc-footer"><span class="service-tag tag-web">Web</span><span class="priority-med" style="font-size:11px;">Moyen</span></div></div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-amber);"><div class="pc-name">Report mensuel Google Ads</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">NovaTech Solutions</div><div class="pc-footer"><span class="service-tag tag-ads">Ads</span><span class="priority-high" style="font-size:11px;">Urgent</span></div></div>
+        </div>
+        <div class="kanban-col">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-blue);margin-bottom:12px;">EN REVIEW · 5</div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-blue);"><div class="pc-name">Maquette site Océan Travel</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">Océan Travel Agency</div><div class="pc-footer"><span class="service-tag tag-web">Web</span><span class="priority-med" style="font-size:11px;">Moyen</span></div></div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-blue);"><div class="pc-name">Script vidéo promotionnelle</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">Océan Travel Agency</div><div class="pc-footer"><span class="service-tag tag-video">Vidéo</span><span class="priority-low" style="font-size:11px;">Bas</span></div></div>
+        </div>
+        <div class="kanban-col">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-green);margin-bottom:12px;">TERMINÉ · 43</div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-green);opacity:0.7;"><div class="pc-name">Rapport SEO Atlas Pharma ✓</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">Atlas Pharma SARL</div><div class="pc-footer"><span class="service-tag tag-seo">SEO</span></div></div>
+          <div class="pipeline-card" style="border-left-color:var(--accent-green);opacity:0.7;"><div class="pc-name">Facture INV-0889 envoyée ✓</div><div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">NovaTech</div><div class="pc-footer"><span class="service-tag" style="background:#e6f4ee;color:#1a7a4a;">Finance</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         FACTURATION
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-facturation">
+      <div class="section-header">
+        <div><div class="section-title">Facturation</div><div class="section-sub">Gestion des factures · Mai 2026</div></div>
+        <button class="topbar-btn btn-primary" onclick="openModal()">+ Nouvelle Facture</button>
+      </div>
+
+      <div class="inv-status">
+        <div class="inv-stat-box green"><div class="inv-stat-label">Encaissé ce mois</div><div class="inv-stat-val">832 400 MAD</div></div>
+        <div class="inv-stat-box amber"><div class="inv-stat-label">En attente</div><div class="inv-stat-val">183 600 MAD</div></div>
+        <div class="inv-stat-box red"><div class="inv-stat-label">En retard</div><div class="inv-stat-val">24 000 MAD</div></div>
+        <div class="inv-stat-box blue"><div class="inv-stat-label">Total émis</div><div class="inv-stat-val">1 040 000 MAD</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="padding:0;">
+          <table class="data-table">
+            <thead><tr><th>N° Facture</th><th>Client</th><th>Services</th><th>Montant HT</th><th>TVA (20%)</th><th>Total TTC</th><th>Émission</th><th>Échéance</th><th>Statut</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td class="name-cell">INV-0891</td><td>CasaImmo Pro</td><td><span class="service-tag tag-web">Web + SEO</span></td><td>26 666 MAD</td><td>5 333 MAD</td><td class="name-cell">32 000 MAD</td><td class="muted">15 mai 2026</td><td class="muted">30 mai 2026</td><td><span class="status-badge badge-pending">En attente</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;" onclick="showToast('📧 Relance envoyée!')">Relancer</button></td></tr>
+              <tr><td class="name-cell">INV-0890</td><td>Atlas Pharma SARL</td><td><span class="service-tag tag-social">Social</span></td><td>15 416 MAD</td><td>3 083 MAD</td><td class="name-cell">18 500 MAD</td><td class="muted">12 mai 2026</td><td class="muted">27 mai 2026</td><td><span class="status-badge badge-active">Payée</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;" onclick="showToast('📥 PDF téléchargé')">↓ PDF</button></td></tr>
+              <tr><td class="name-cell">INV-0889</td><td>NovaTech Solutions</td><td><span class="service-tag tag-ads">Google Ads</span></td><td>11 666 MAD</td><td>2 333 MAD</td><td class="name-cell">14 000 MAD</td><td class="muted">10 mai 2026</td><td class="muted">25 mai 2026</td><td><span class="status-badge badge-active">Payée</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;">↓ PDF</button></td></tr>
+              <tr><td class="name-cell">INV-0888</td><td>Marrakech Luxe Hotels</td><td><span class="service-tag tag-seo">SEO</span> <span class="service-tag tag-ads">Ads</span></td><td>20 000 MAD</td><td>4 000 MAD</td><td class="name-cell">24 000 MAD</td><td class="muted">08 mai 2026</td><td class="muted">23 mai 2026</td><td><span class="status-badge badge-cancel">En retard</span></td><td><button class="topbar-btn btn-primary" style="padding:4px 8px;font-size:11px;" onclick="showToast('📞 Relance téléphonique planifiée')">⚡ Urgence</button></td></tr>
+              <tr><td class="name-cell">INV-0887</td><td>Océan Travel Agency</td><td><span class="service-tag tag-video">Vidéo</span></td><td>17 500 MAD</td><td>3 500 MAD</td><td class="name-cell">21 000 MAD</td><td class="muted">05 mai 2026</td><td class="muted">20 mai 2026</td><td><span class="status-badge badge-active">Payée</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;">↓ PDF</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         DEVIS
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-devis">
+      <div class="section-header">
+        <div><div class="section-title">Devis & Contrats</div><div class="section-sub">Gestion commerciale · Taux d'acceptation : 78%</div></div>
+        <button class="topbar-btn btn-primary" onclick="openModal()">+ Nouveau Devis</button>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0;">
+          <table class="data-table">
+            <thead><tr><th>Référence</th><th>Prospect / Client</th><th>Services Proposés</th><th>Montant</th><th>Créé le</th><th>Validité</th><th>Statut</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td class="name-cell">DEV-0245</td><td>Clinique Santé Plus</td><td><span class="service-tag tag-seo">SEO</span> <span class="service-tag tag-ads">Ads</span> <span class="service-tag tag-web">Web</span></td><td class="name-cell">120 000 MAD</td><td class="muted">14 mai 2026</td><td class="muted">14 juin 2026</td><td><span class="status-badge badge-pending">En attente</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;" onclick="showToast('✅ Devis accepté!')">Accepter</button></td></tr>
+              <tr><td class="name-cell">DEV-0244</td><td>AutoLuxe Maroc</td><td><span class="service-tag tag-video">Vidéo</span> <span class="service-tag tag-social">Social</span></td><td class="name-cell">95 000 MAD</td><td class="muted">12 mai 2026</td><td class="muted">12 juin 2026</td><td><span class="status-badge badge-pending">En attente</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;">Relancer</button></td></tr>
+              <tr><td class="name-cell">DEV-0243</td><td>NovaTech Solutions</td><td><span class="service-tag tag-ads">Google Ads</span></td><td class="name-cell">14 000 MAD</td><td class="muted">08 mai 2026</td><td class="muted">Signé</td><td><span class="status-badge badge-active">Accepté</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;">↓ Contrat</button></td></tr>
+              <tr><td class="name-cell">DEV-0242</td><td>Jardin Bio SARL</td><td><span class="service-tag tag-branding">Branding</span> <span class="service-tag tag-social">Social</span></td><td class="name-cell">28 000 MAD</td><td class="muted">03 mai 2026</td><td class="muted">Expiré</td><td><span class="status-badge badge-done">Expiré</span></td><td><button class="topbar-btn btn-outline" style="padding:4px 8px;font-size:11px;">Renouveler</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         FINANCE
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-finance">
+      <div class="section-header">
+        <div><div class="section-title">Finance & Trésorerie</div><div class="section-sub">Tableau de bord financier — Exercice 2026</div></div>
+        <button class="topbar-btn btn-outline" onclick="showToast('📊 Export comptable en cours')">Exporter Bilan</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card green"><div class="kpi-label">CA Cumulé 2026</div><div class="kpi-value">4,87M</div><div class="kpi-sub"><span class="up">▲ 24%</span> vs 2025</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Trésorerie</div><div class="kpi-value">672K</div><div class="kpi-sub">MAD disponibles</div></div>
+        <div class="kpi-card amber"><div class="kpi-label">Charges Mensuelles</div><div class="kpi-value">312K</div><div class="kpi-sub">Salaires + Opex</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">Marge Nette</div><div class="kpi-value">67%</div><div class="kpi-sub"><span class="up">▲ 5pts</span> vs année passée</div></div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Évolution CA mensuel 2026</div></div>
+          <div class="card-body">
+            <div class="bar-chart" id="financeChart"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Répartition Charges</div></div>
+          <div class="card-body">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Salaires & Freelances</span><span class="name-cell">168 000 MAD · 54%</span></div><div class="progress-bar"><div class="progress-fill" style="width:54%;background:#0a0a0a;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Outils & Logiciels</span><span class="name-cell">43 680 MAD · 14%</span></div><div class="progress-bar"><div class="progress-fill blue" style="width:14%;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Bureaux & Loyer</span><span class="name-cell">31 200 MAD · 10%</span></div><div class="progress-bar"><div class="progress-fill amber" style="width:10%;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Marketing Agence</span><span class="name-cell">24 960 MAD · 8%</span></div><div class="progress-bar"><div class="progress-fill" style="width:8%;background:#4a1a7a;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Divers</span><span class="name-cell">43 680 MAD · 14%</span></div><div class="progress-bar"><div class="progress-fill" style="width:14%;background:#999;"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         CAMPAGNES
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-marketing">
+      <div class="section-header">
+        <div><div class="section-title">Campagnes Marketing</div><div class="section-sub">Suivi des performances — Toutes plateformes</div></div>
+        <button class="topbar-btn btn-primary" onclick="openModal()">+ Nouvelle Campagne</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+        <div class="inv-stat-box" style="border-top-color:#1877f2;"><div class="inv-stat-label">Meta Ads Budget</div><div class="inv-stat-val">184 000 MAD</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">32 campagnes actives</div></div>
+        <div class="inv-stat-box" style="border-top-color:#ea4335;"><div class="inv-stat-label">Google Ads Budget</div><div class="inv-stat-val">142 000 MAD</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">18 campagnes actives</div></div>
+        <div class="inv-stat-box" style="border-top-color:#0a66c2;"><div class="inv-stat-label">LinkedIn Ads Budget</div><div class="inv-stat-val">58 000 MAD</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">7 campagnes actives</div></div>
+        <div class="inv-stat-box green"><div class="inv-stat-label">ROAS Moyen Global</div><div class="inv-stat-val" style="color:var(--accent-green);">4,8x</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">Objectif : 4x ✓</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="padding:0;">
+          <table class="data-table">
+            <thead><tr><th>Campagne</th><th>Client</th><th>Plateforme</th><th>Budget/mois</th><th>Dépensé</th><th>Impressions</th><th>Clics</th><th>Conv.</th><th>ROAS</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr><td class="name-cell">Marrakech Luxe — Ramadan</td><td>Marrakech Luxe</td><td><span class="service-tag" style="background:#fde8e8;color:#b22222;">Meta</span></td><td>15 000 MAD</td><td>12 400 MAD</td><td>1,2M</td><td>34 200</td><td>892</td><td class="name-cell" style="color:var(--accent-green);">6,2x</td><td><span class="status-badge badge-active">Active</span></td></tr>
+              <tr><td class="name-cell">NovaTech — Lead Gen</td><td>NovaTech Solutions</td><td><span class="service-tag" style="background:#fde8e8;color:#ea4335;">Google</span></td><td>8 000 MAD</td><td>7 100 MAD</td><td>480 000</td><td>12 800</td><td>340</td><td class="name-cell" style="color:var(--accent-green);">4,9x</td><td><span class="status-badge badge-active">Active</span></td></tr>
+              <tr><td class="name-cell">CasaImmo — Branding</td><td>CasaImmo Pro</td><td><span class="service-tag" style="background:#fde8e8;color:#b22222;">Meta</span></td><td>12 000 MAD</td><td>9 800 MAD</td><td>890 000</td><td>21 500</td><td>210</td><td class="name-cell" style="color:var(--accent-amber);">3,1x</td><td><span class="status-badge badge-active">Active</span></td></tr>
+              <tr><td class="name-cell">Atlas Pharma — Visibilité</td><td>Atlas Pharma</td><td><span class="service-tag" style="background:#e8f0fe;color:#0a66c2;">LinkedIn</span></td><td>6 000 MAD</td><td>4 200 MAD</td><td>120 000</td><td>4 300</td><td>78</td><td class="name-cell" style="color:var(--accent-green);">5,4x</td><td><span class="status-badge badge-active">Active</span></td></tr>
+              <tr><td class="name-cell">AutoLuxe — Remarket.</td><td>AutoLuxe Maroc</td><td><span class="service-tag" style="background:#fde8e8;color:#ea4335;">Google</span></td><td>10 000 MAD</td><td>6 000 MAD</td><td>340 000</td><td>9 800</td><td>188</td><td class="name-cell" style="color:var(--accent-amber);">3,8x</td><td><span class="status-badge badge-pending">En cours</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         RAPPORTS
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-rapports">
+      <div class="section-header">
+        <div><div class="section-title">Rapports & KPI</div><div class="section-sub">Analyse de performance — Mai 2026</div></div>
+        <button class="topbar-btn btn-outline" onclick="showToast('📊 Rapport exporté en PDF')">↓ Exporter PDF</button>
+      </div>
+
+      <div class="report-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Performance par Service</div></div>
+          <div class="card-body" style="padding:0 22px;">
+            <div class="perf-row"><div class="perf-name">Publicité & Google Ads</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill green" style="width:94%"></div></div></div><div class="perf-val">312K MAD</div></div>
+            <div class="perf-row"><div class="perf-name">SEO & SEM</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill blue" style="width:75%"></div></div></div><div class="perf-val">208K MAD</div></div>
+            <div class="perf-row"><div class="perf-name">Développement Web</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:58%;background:#4a1a7a;"></div></div></div><div class="perf-val">156K MAD</div></div>
+            <div class="perf-row"><div class="perf-name">Social Media</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill amber" style="width:42%"></div></div></div><div class="perf-val">104K MAD</div></div>
+            <div class="perf-row"><div class="perf-name">Branding & Design</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:35%;background:#1a6a7a;"></div></div></div><div class="perf-val">96K MAD</div></div>
+            <div class="perf-row"><div class="perf-name">Email Marketing</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:22%;background:#9a3a1a;"></div></div></div><div class="perf-val">64K MAD</div></div>
+            <div class="perf-row"><div class="perf-name">Prod. Vidéo</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:38%;background:#e53e3e;"></div></div></div><div class="perf-val">100K MAD</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Performance par Commercial</div></div>
+          <div class="card-body" style="padding:0 22px;">
+            <div class="perf-row"><div style="display:flex;align-items:center;gap:8px;flex:1;"><div class="av" style="background:#1a3a7a;width:28px;height:28px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;">YB</div><div class="perf-name">Yasmine Benali</div></div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill green" style="width:88%"></div></div></div><div class="perf-val">9 clients</div></div>
+            <div class="perf-row"><div style="display:flex;align-items:center;gap:8px;flex:1;"><div class="av" style="background:#4a1a7a;width:28px;height:28px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;">KB</div><div class="perf-name">Karim Barradi</div></div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill blue" style="width:72%"></div></div></div><div class="perf-val">7 clients</div></div>
+            <div class="perf-row"><div style="display:flex;align-items:center;gap:8px;flex:1;"><div class="av" style="background:#1a7a4a;width:28px;height:28px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;">MA</div><div class="perf-name">Mohamed Alami</div></div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill amber" style="width:60%"></div></div></div><div class="perf-val">6 clients</div></div>
+            <div class="perf-row"><div style="display:flex;align-items:center;gap:8px;flex:1;"><div class="av" style="background:#9a3a1a;width:28px;height:28px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;">SA</div><div class="perf-name">Sara Amrani</div></div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:50%;background:#9a3a1a;"></div></div></div><div class="perf-val">5 clients</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Secteurs les plus rentables</div></div>
+          <div class="card-body" style="padding:0 22px;">
+            <div class="perf-row"><div class="perf-name">🏨 Hôtellerie & Tourisme</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill green" style="width:82%"></div></div></div><div class="perf-val">24%</div></div>
+            <div class="perf-row"><div class="perf-name">🏠 Immobilier</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill blue" style="width:68%"></div></div></div><div class="perf-val">19%</div></div>
+            <div class="perf-row"><div class="perf-name">💊 Santé & Pharma</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill amber" style="width:50%"></div></div></div><div class="perf-val">14%</div></div>
+            <div class="perf-row"><div class="perf-name">🚗 Automobile</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:40%;background:#4a1a7a;"></div></div></div><div class="perf-val">11%</div></div>
+            <div class="perf-row"><div class="perf-name">💻 Tech & SaaS</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:36%;background:#1a6a7a;"></div></div></div><div class="perf-val">10%</div></div>
+            <div class="perf-row"><div class="perf-name">🛍 E-Commerce</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:28%;background:#e53e3e;"></div></div></div><div class="perf-val">8%</div></div>
+            <div class="perf-row"><div class="perf-name">Autres secteurs</div><div class="perf-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:50%;background:#999;"></div></div></div><div class="perf-val">14%</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Métriques Clés</div></div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div style="text-align:center;padding:12px;background:var(--gray-50);border-radius:8px;"><div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">3,4K</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">MAD par client/mois</div></div>
+              <div style="text-align:center;padding:12px;background:var(--gray-50);border-radius:8px;"><div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">14,2</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">Mois rétention moy.</div></div>
+              <div style="text-align:center;padding:12px;background:var(--gray-50);border-radius:8px;"><div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">34%</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">Taux conversion leads</div></div>
+              <div style="text-align:center;padding:12px;background:var(--gray-50);border-radius:8px;"><div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">4,8x</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">ROAS moyen clients</div></div>
+              <div style="text-align:center;padding:12px;background:var(--gray-50);border-radius:8px;"><div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">67%</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">Marge nette agence</div></div>
+              <div style="text-align:center;padding:12px;background:var(--gray-50);border-radius:8px;"><div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;">9,2</div><div style="font-size:11px;color:var(--gray-400);margin-top:4px;">Score NPS moyen</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         ÉQUIPE
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-equipe">
+      <div class="section-header">
+        <div><div class="section-title">Équipe & Ressources Humaines</div><div class="section-sub">18 collaborateurs · 6 freelances</div></div>
+        <button class="topbar-btn btn-primary" onclick="openModal()">+ Nouveau Membre</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+        <div class="inv-stat-box blue"><div class="inv-stat-label">Total Équipe</div><div class="inv-stat-val">18</div></div>
+        <div class="inv-stat-box green"><div class="inv-stat-label">Freelances</div><div class="inv-stat-val">6</div></div>
+        <div class="inv-stat-box amber"><div class="inv-stat-label">Masse Salariale</div><div class="inv-stat-val">168K MAD</div></div>
+        <div class="inv-stat-box" style="border-top-color:var(--accent-purple);"><div class="inv-stat-label">Postes Ouverts</div><div class="inv-stat-val">3</div></div>
+      </div>
+
+      <div class="team-grid">
+        <div class="team-card"><div class="team-avatar" style="background:#0a0a0a;">AS</div><div class="team-name">Admin Skaii</div><div class="team-role">Directeur Général</div><div class="team-stats"><div class="team-stat"><strong>307</strong>Clients</div><div class="team-stat"><strong>—</strong>Dept</div></div></div>
+        <div class="team-card"><div class="team-avatar" style="background:#1a3a7a;">YB</div><div class="team-name">Yasmine Benali</div><div class="team-role">Directrice Commerciale</div><div class="team-stats"><div class="team-stat"><strong>9</strong>Clients</div><div class="team-stat"><strong>Commercial</strong></div></div></div>
+        <div class="team-card"><div class="team-avatar" style="background:#1a7a4a;">MA</div><div class="team-name">Mohamed Alami</div><div class="team-role">Chef de Projet SEO</div><div class="team-stats"><div class="team-stat"><strong>12</strong>Projets</div><div class="team-stat"><strong>SEO</strong></div></div></div>
+        <div class="team-card"><div class="team-avatar" style="background:#4a1a7a;">KB</div><div class="team-name">Karim Barradi</div><div class="team-role">Dev Full-Stack</div><div class="team-stats"><div class="team-stat"><strong>8</strong>Projets</div><div class="team-stat"><strong>Web Dev</strong></div></div></div>
+        <div class="team-card"><div class="team-avatar" style="background:#9a3a1a;">SA</div><div class="team-name">Sara Amrani</div><div class="team-role">Ads Manager</div><div class="team-stats"><div class="team-stat"><strong>15</strong>Camps.</div><div class="team-stat"><strong>Media Buy</strong></div></div></div>
+        <div class="team-card"><div class="team-avatar" style="background:#1a6a7a;">LF</div><div class="team-name">Leila Fassi</div><div class="team-role">Graphic Designer</div><div class="team-stats"><div class="team-stat"><strong>24</strong>Designs</div><div class="team-stat"><strong>Design</strong></div></div></div>
+        <div class="team-card"><div class="team-avatar" style="background:#c47a1a;">RD</div><div class="team-name">Rachid Daoudi</div><div class="team-role">Social Media Manager</div><div class="team-stats"><div class="team-stat"><strong>18</strong>Comptes</div><div class="team-stat"><strong>Social</strong></div></div></div>
+        <div class="team-card"><div class="team-avatar" style="background:#1a6a9a;">AH</div><div class="team-name">Amine Haddad</div><div class="team-role">Réalisateur Vidéo</div><div class="team-stats"><div class="team-stat"><strong>6</strong>Projets</div><div class="team-stat"><strong>Vidéo</strong></div></div></div>
+        <div class="team-card" style="border:2px dashed var(--gray-200);box-shadow:none;background:transparent;" onclick="showToast('📋 Offre d\'emploi ouverte')">
+          <div style="font-size:24px;color:var(--gray-200);margin-bottom:8px;">+</div>
+          <div class="team-name" style="color:var(--gray-400);">Poste Ouvert</div>
+          <div class="team-role">Content Writer · CDI</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         PARAMÈTRES
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-parametres">
+      <div class="section-header">
+        <div><div class="section-title">Paramètres</div><div class="section-sub">Configuration de la plateforme Skaii CRM</div></div>
+        <button class="topbar-btn btn-primary" onclick="showToast('✅ Modifications sauvegardées')">Sauvegarder</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Informations Agence</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="form-group"><label class="form-label">Nom de l'agence</label><input class="form-input" value="Skaii Service"></div>
+            <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="contact@skaii.service"></div>
+            <div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" value="+212 6XX XXX XXX"></div>
+            <div class="form-group"><label class="form-label">Adresse</label><input class="form-input" value="Casablanca, Maroc"></div>
+            <div class="form-group"><label class="form-label">ICE / RC</label><input class="form-input" value="00000000000000000"></div>
+            <div class="form-group"><label class="form-label">Devise</label><select class="form-input"><option>MAD — Dirham Marocain</option><option>EUR</option><option>USD</option></select></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Facturation & TVA</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="form-group"><label class="form-label">Taux TVA</label><input class="form-input" value="20%"></div>
+            <div class="form-group"><label class="form-label">Préfixe facture</label><input class="form-input" value="INV-"></div>
+            <div class="form-group"><label class="form-label">Préfixe devis</label><input class="form-input" value="DEV-"></div>
+            <div class="form-group"><label class="form-label">Délai de paiement (jours)</label><input class="form-input" value="15"></div>
+            <div class="form-group"><label class="form-label">RIB Bancaire</label><input class="form-input" value="XXXXXXXXXXXXXXXXXXXXXXXXXX"></div>
+            <div class="form-group"><label class="form-label">Mentions légales facture</label><textarea class="form-input" rows="3">Skaii Service SARL — IF: 00000000 — ICE: 000000000000000</textarea></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Notifications</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray-100);"><span style="font-size:13px;">Email — Nouveau client</span><div onclick="toggleSwitch(this)" style="width:40px;height:22px;background:var(--black);border-radius:11px;cursor:pointer;position:relative;transition:.3s;"><div style="width:18px;height:18px;background:#fff;border-radius:9px;position:absolute;top:2px;right:2px;transition:.3s;"></div></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray-100);"><span style="font-size:13px;">Email — Paiement reçu</span><div onclick="toggleSwitch(this)" style="width:40px;height:22px;background:var(--black);border-radius:11px;cursor:pointer;position:relative;transition:.3s;"><div style="width:18px;height:18px;background:#fff;border-radius:9px;position:absolute;top:2px;right:2px;transition:.3s;"></div></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray-100);"><span style="font-size:13px;">Alerte — Facture en retard</span><div onclick="toggleSwitch(this)" style="width:40px;height:22px;background:var(--black);border-radius:11px;cursor:pointer;position:relative;transition:.3s;"><div style="width:18px;height:18px;background:#fff;border-radius:9px;position:absolute;top:2px;right:2px;transition:.3s;"></div></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;"><span style="font-size:13px;">Rapport hebdo par email</span><div onclick="toggleSwitch(this)" style="width:40px;height:22px;background:var(--gray-200);border-radius:11px;cursor:pointer;position:relative;transition:.3s;"><div style="width:18px;height:18px;background:#fff;border-radius:9px;position:absolute;top:2px;left:2px;transition:.3s;"></div></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Accès & Sécurité</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="form-group"><label class="form-label">Rôles disponibles</label><select class="form-input"><option>Administrateur</option><option>Commercial</option><option>Chef de Projet</option><option>Comptable</option><option>Lecture seule</option></select></div>
+            <div class="form-group"><label class="form-label">Nouveau mot de passe</label><input class="form-input" type="password" placeholder="••••••••"></div>
+            <div class="form-group"><label class="form-label">Confirmer</label><input class="form-input" type="password" placeholder="••••••••"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--gray-100);"><span style="font-size:13px;">Authentification 2 facteurs</span><div onclick="toggleSwitch(this)" style="width:40px;height:22px;background:var(--gray-200);border-radius:11px;cursor:pointer;position:relative;transition:.3s;"><div style="width:18px;height:18px;background:#fff;border-radius:9px;position:absolute;top:2px;left:2px;transition:.3s;"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <div class="modal-title" id="modalTitle">Nouveau Client</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nom / Société</label><input class="form-input" placeholder="Ex: Atlas Pharma SARL"></div>
+      <div class="form-group"><label class="form-label">Secteur</label><select class="form-input"><option>Hôtellerie</option><option>Immobilier</option><option>Santé</option><option>Tech/SaaS</option><option>E-Commerce</option><option>Automobile</option><option>Tourisme</option><option>Autre</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" placeholder="contact@client.ma"></div>
+      <div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" placeholder="+212 6XX XXX XXX"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Budget Mensuel (MAD)</label><input class="form-input" type="number" placeholder="15 000"></div>
+      <div class="form-group"><label class="form-label">Responsable</label><select class="form-input"><option>Yasmine Benali</option><option>Karim Barradi</option><option>Mohamed Alami</option><option>Sara Amrani</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Services</label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">SEO/SEM</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Google Ads</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Meta Ads</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Social Media</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Web Dev</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Branding</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Vidéo</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Email</span>
+        <span class="filter-pill" onclick="filterPill(this)" style="padding:4px 10px;font-size:11px;">Content</span>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Notes</label><textarea class="form-input" rows="3" placeholder="Informations complémentaires…"></textarea></div>
+    <div class="modal-footer">
+      <button class="topbar-btn btn-outline" onclick="closeModalDirect()">Annuler</button>
+      <button class="topbar-btn btn-primary" onclick="saveModal()">Créer ›</button>
+    </div>
+  </div>
+</div>
+
+<div class="wf-login" id="wfL"><div class="modal"><div class="brand" style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:4px">skaii<span style="font-style:italic;font-weight:400;color:var(--gray-400)">.service</span></div><div class="crm-tag" style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gray-400);margin-bottom:22px">CRM · Cuisine interne · Workflow V2.2</div><div class="modal-title"></div><div id="wfLB"></div></div></div>
+<div class="modal-overlay" id="wfM"><div class="modal" style="width:640px"><div class="modal-title" id="wfMT"></div><div id="wfMB"></div></div></div>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── NAV ──
+  const pageConfig = {
+    dashboard: { title: 'Tableau de Bord', sub: 'Vue Générale', btn: '+ Nouveau' },
+    pipeline: { title: 'Pipeline CRM', sub: 'Opportunités', btn: '+ Opportunité' },
+    clients: { title: 'Clients', sub: '307 comptes', btn: '+ Nouveau Client' },
+    projets: { title: 'Projets', sub: '84 en cours', btn: '+ Nouveau Projet' },
+    taches: { title: 'Tâches', sub: 'Kanban Board', btn: '+ Nouvelle Tâche' },
+    facturation: { title: 'Facturation', sub: 'Gestion invoices', btn: '+ Nouvelle Facture' },
+    devis: { title: 'Devis & Contrats', sub: 'Propositions commerciales', btn: '+ Nouveau Devis' },
+    finance: { title: 'Finance & Trésorerie', sub: 'Tableau financier', btn: '⬆ Exporter' },
+    marketing: { title: 'Campagnes', sub: 'Performance media', btn: '+ Campagne' },
+    rapports: { title: 'Rapports & KPI', sub: 'Analyse Mai 2026', btn: '↓ PDF' },
+    equipe: { title: 'Équipe & RH', sub: '18 collaborateurs', btn: '+ Membre' },
+    parametres: { title: 'Paramètres', sub: 'Configuration', btn: '💾 Sauvegarder' },
+  };
+
+  function navigate(page, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const pg = document.getElementById('page-' + page);
+    if (pg) pg.classList.add('active');
+    if (el) el.classList.add('active');
+    const cfg = pageConfig[page] || {};
+    document.getElementById('pageTitle').innerHTML = cfg.title + (cfg.sub ? ` <span id="pageSubtitle">${cfg.sub}</span>` : '');
+    document.getElementById('primaryBtn').textContent = cfg.btn || '+ Nouveau';
+    document.getElementById('modalTitle').textContent = cfg.btn ? cfg.btn.replace('+ ', 'Nouveau ').replace('↓ PDF', 'Export').replace('💾 Sauvegarder', 'Sauvegarder') : 'Nouveau';
+  }
+
+  // ── CHARTS ──
+  function buildChart(id, data, colors) {
+    const container = document.getElementById(id);
+    if (!container) return;
+    const max = Math.max(...data.map(d => d.val));
+    container.innerHTML = '';
+    data.forEach(d => {
+      const pct = Math.round((d.val / max) * 100);
+      const col = document.createElement('div');
+      col.className = 'bar-col';
+      col.innerHTML = `
+        <div class="bar ${d.filled ? 'filled' : 'accent'}" style="height:${pct}%;background:${d.filled ? '#0a0a0a' : '#e0e0e0'};min-height:4px;border-radius:4px 4px 0 0;" title="${d.label}: ${d.val.toLocaleString()} MAD"></div>
+        <div class="bar-label">${d.label}</div>
+      `;
+      container.appendChild(col);
+    });
+  }
+
+  const revenueData = [
+    {label:'Juin',val:720000,filled:false},{label:'Juil',val:780000,filled:false},
+    {label:'Août',val:690000,filled:false},{label:'Sep',val:820000,filled:false},
+    {label:'Oct',val:890000,filled:false},{label:'Nov',val:910000,filled:false},
+    {label:'Déc',val:940000,filled:false},{label:'Jan',val:860000,filled:false},
+    {label:'Fév',val:920000,filled:false},{label:'Mar',val:960000,filled:false},
+    {label:'Avr',val:990000,filled:false},{label:'Mai',val:1040000,filled:true}
+  ];
+  const financeData = [
+    {label:'Jan',val:860000,filled:false},{label:'Fév',val:920000,filled:false},
+    {label:'Mar',val:960000,filled:false},{label:'Avr',val:990000,filled:false},
+    {label:'Mai',val:1040000,filled:true}
+  ];
+
+  window.addEventListener('DOMContentLoaded', () => {
+    buildChart('revenueChart', revenueData);
+    buildChart('financeChart', financeData);
+  });
+
+  // ── TOGGLE TASK ──
+  function toggleTask(item) {
+    const check = item.querySelector('.task-check');
+    const name = item.querySelector('.task-name');
+    if (check.classList.contains('checked')) {
+      check.classList.remove('checked');
+      check.textContent = '';
+      name.classList.remove('done');
+    } else {
+      check.classList.add('checked');
+      check.textContent = '✓';
+      name.classList.add('done');
+      showToast('✅ Tâche marquée terminée !');
+    }
+  }
+
+  // ── FILTER PILL ──
+  function filterPill(el) {
+    const group = el.parentNode;
+    const isTab = group.classList.contains('filter-row');
+    if (isTab) {
+      group.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    }
+    el.classList.toggle('active');
+  }
+
+  // ── MODAL ──
+  function openModal() {
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+  function closeModal(e) {
+    if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+  }
+  function closeModalDirect() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+  function saveModal() {
+    closeModalDirect();
+    showToast('✅ Enregistré avec succès !');
+  }
+
+  // ── TOAST ──
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── TOGGLE SWITCH ──
+  function toggleSwitch(el) {
+    const dot = el.querySelector('div');
+    const isOn = el.style.background === 'rgb(10, 10, 10)';
+    if (isOn) {
+      el.style.background = 'var(--gray-200)';
+      dot.style.right = 'auto';
+      dot.style.left = '2px';
+    } else {
+      el.style.background = 'var(--black)';
+      dot.style.left = 'auto';
+      dot.style.right = '2px';
+    }
+    showToast(isOn ? '🔕 Notification désactivée' : '🔔 Notification activée');
+  }
+</script>
+<script>
+(()=>{
+const KEY='skaii_crm_workflow_v22',D=['Social Media','Blog & SEO','Infographie','Développement','Audiovisuel'],
+ST={todo:'À faire',doing:'En cours',review:'À valider',correction:'À corriger',blocked:'Bloquée',done:'Validée'},
+SB={todo:'prospect',doing:'pending',review:'pending',correction:'cancel',blocked:'cancel',done:'active'},
+CT=['Entreprise','Projets','Brand Assets','Knowledge','Templates','Veille stratégique','Autres'],
+RL={ceo:'CEO — Direction générale',ro:'Responsable opérationnel',team:'Collaborateur'};
+let S=null,U=null,V='dashboard',W=mon(new Date()),FL={},X={};
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mon(d){d=new Date(d);d.setHours(12);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toISOString().slice(0,10)}
+const add=(w,n)=>{const d=new Date(w+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)},fd=s=>new Date(s+'T12:00').toLocaleDateString('fr-FR'),today=()=>new Date().toISOString().slice(0,10);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){toast('Stockage local indisponible')}};
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){}
+const mg=()=>U.role!='team',T=()=>S.users.filter(u=>u.role=='team'&&u.on),nm=id=>(S.users.find(u=>u.id==id)||{}).name||'—',KL=k=>k=='project'?'Projet':'Groupe',
+mySp=()=>S.spaces.filter(s=>s.on&&(mg()||s.m.includes(U.id))),id=()=>S.n++,now=()=>new Date().toLocaleString('fr-FR'),
+mem=s=>s.m.filter(i=>T().some(u=>u.id==i));
+async function H(m,p){const t='skaii|'+m.toLowerCase()+'|'+p;if(crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=5381;for(const c of t)h=(h*33^c.charCodeAt(0))>>>0;return'x'+h}
+const need=(...r)=>{if(!U||!r.includes(U.role))throw Error('Accès interdit.')},
+okPw=p=>{if(p.length<12||p.length>72)throw Error('Mot de passe : 12 à 72 caractères.')},
+okMail=m=>{if(!/^\S+@\S+\.\S+$/.test(m))throw Error('Adresse email invalide.')};
+function toast(m){window.showToast(m)}
+function links(t){return(t||'').split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?`<div><a href="${e(l)}" target="_blank" rel="noopener noreferrer">${e(l)} ↗</a></div>`:`<div>${e(l)}</div>`).join('')}
+const chk=(n,v,l,c)=>`<label class="chk"><input type="checkbox" name="${n}" value="${e(v)}" ${c?'checked':''}> ${e(l)}</label>`,
+inp=(n,l,v='',t='text',r=1)=>`<div class="form-group"><label class="form-label">${l}</label><input class="form-input" name="${n}" type="${t}" value="${e(v)}" ${r?'required':''}></div>`,
+ta=(n,l,v='')=>`<div class="form-group"><label class="form-label">${l}</label><textarea class="form-input" name="${n}" rows="3">${e(v)}</textarea></div>`,
+sel=(n,o,v='',x='')=>`<select class="form-input" name="${n}" ${x}>${Object.entries(o).map(([k,l])=>`<option value="${e(k)}" ${String(k)===String(v)?'selected':''}>${e(l)}</option>`).join('')}</select>`,
+sg=(l,n,o,v='')=>`<div class="form-group"><label class="form-label">${l}</label>${sel(n,o,v)}</div>`,
+frm=(a,h,b='Enregistrer')=>`<form onsubmit="return WF.F(event,'${a}')">${h}<div class="modal-footer"><button type="button" class="topbar-btn btn-outline" onclick="WF.CM()">Annuler</button><button class="topbar-btn btn-primary">${b}</button></div></form>`,
+card=(t,s,b,l='')=>`<div class="card"><div class="card-header"><div><div class="card-title">${t}</div>${s?`<div class="card-sub">${s}</div>`:''}</div>${l}</div><div class="card-body">${b}</div></div>`,
+kpi=(c,l,v,s,g)=>`<div class="kpi-card ${c}" style="cursor:pointer" onclick="WF.go('${g}')"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`,
+badge=s=>`<span class="status-badge badge-${SB[s]}">${ST[s]}</span>`,emp=t=>`<div class="muted" style="color:var(--gray-400);padding:10px 0">${t}</div>`,
+bar=(v,m)=>`<div class="progress-bar"><div class="progress-fill green" style="width:${m?Math.round(v/m*100):0}%"></div></div>`,
+lnk=(t,g)=>`<span class="card-link" onclick="WF.go('${g}')">${t} →</span>`;
+const M=(t,h)=>{$('wfMT').textContent=t;$('wfMB').innerHTML=h;$('wfM').classList.add('open')};
+const menus=()=>U.role=='team'?[['dashboard','◈','Mon espace'],['messages','◫','Communications'],['goals','◎','Mes objectifs'],['tasks','▣','Mes actions'],['projects','⬡','Mes projets'],['groups','◑','Mes groupes'],['drive','◰','Drive interne'],['private','◱','Message au RO'],['reports','◍','Mon analyse'],['account','◐','Mon compte']]:
+[['dashboard','◈',U.role=='ceo'?'Vision globale':'Vue opérationnelle'],['messages','◫','Communications'],['team','◑','Équipe & effectifs'],['goals','◎','Objectifs'],['tasks','▣','Actions clés'],['recurring','↻','Récurrences'],['projects','⬡','Projets'],['groups','▣','Groupes'],['review','✓','Validations'],['drive','◰','Drive interne'],['admin','◐','Administration'],...(U.role=='ro'?[['private','◱','Messages privés'],['reports','◍','Reporting']]:[]),['account','◐','Mon compte']];
+const vt=()=>S.tasks.filter(t=>t.w==W&&(mg()||t.uid==U.id)),
+pend=()=>vt().filter(t=>t.st=='review'&&(U.role=='ceo'?dept(t)=='Développement':U.role=='ro'&&dept(t)!='Développement')),
+dept=t=>(S.users.find(u=>u.id==t.uid)||{}).dept,
+msgs=()=>S.msgs.filter(m=>m.w==W&&(mg()||m.rec.includes(U.id))).sort((a,b)=>b.id-a.id),
+res=()=>S.res.filter(r=>r.on&&(mg()||r.vis=='all'||r.vis=='dept:'+U.dept||(r.vis.startsWith('space:')&&mySp().some(s=>'space:'+s.id==r.vis)))),
+tsp=t=>t.sp.map(i=>sp(i)).filter(s=>s&&s.on&&(mg()||s.m.includes(U.id))),
+goal=d=>S.goals[W+'|'+d]||'';
+const late=t=>t.st!='done'&&t.due<today();
+function go(v,f){V=v;if(f)FL=f;else if(v!='tasks')FL={};document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('page-wf').classList.add('active');R()}
+function R(){if(!U)return;const mn=menus(),n=pend().length;
+$('wfNav').innerHTML=`<div class="sidebar-section-label">Workflow · ${e(RL[U.role].split(' — ')[0])}</div>`+mn.map(([k,i,l])=>`<div class="nav-item ${k==V?'active':''}" onclick="WF.go('${k}')"><span class="icon">${i}</span> ${l}${k=='review'&&n?`<span class="badge">${n}</span>`:''}</div>`).join('');
+if(!mn.some(m=>m[0]==V))V='dashboard';const l=(mn.find(m=>m[0]==V)||[])[2];
+document.querySelectorAll('.sidebar .nav-item').forEach(x=>{if(!x.closest('#wfNav'))x.classList.remove('active')});
+$('pageTitle').innerHTML=`${l} <span id="pageSubtitle">${fd(W)} — ${fd(add(W,4))}</span>`;$('uName').textContent=U.name;$('uRole').textContent=RL[U.role];$('uAv').textContent=U.name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+document.body.className=U.role=='team'?'team':'mgr';const pb=$('primaryBtn'),pm={messages:['+ Communication','msg'],admin:['+ Compte','user'],projects:['+ Projet','space:project'],groups:['+ Groupe','space:group'],drive:['+ Ressource','res'],tasks:['+ Action clé','task'],recurring:['+ Modèle','tpl']}[V];
+pb.style.display=pm&&mg()?'':'none';if(pm){pb.textContent=pm[0];pb.onclick=()=>X.open(pm[1])}
+const wn=`<div class="filter-row"><button class="filter-pill" onclick="WF.wk(-7)">← Précédente</button><b style="font-size:13px">${fd(W)} — ${fd(add(W,4))}</b><button class="filter-pill" onclick="WF.wk(7)">Suivante →</button><button class="filter-pill ml-auto" onclick="WF.wk(0)">Aujourd’hui</button></div>`;
+$('page-wf').innerHTML=wn+(VW[V]?VW[V]():'');$('page-wf').closest('.content').scrollTop=0}
+const VW={
+dashboard(){const m=mg(),t=vt(),dn=t.filter(x=>x.st=='done').length,bl=t.filter(x=>x.st=='blocked').length,ms=msgs(),first=U.name.split(' ')[0],
+hero=`<div class="card" style="margin-bottom:16px"><div class="card-body"><div class="detail-label">Bonjour ${e(first)},</div><div class="section-title">${U.role=='ceo'?'Votre tableau de bord stratégique.':m?'Votre tableau de bord opérationnel.':'Votre espace de travail.'}</div><div class="section-sub">${m?'Centraliser les informations, coordonner les équipes et suivre les actions clés.':'Retrouvez les informations, objectifs et ressources de votre semaine.'}</div></div></div>`;
+const k=m?kpi('green','Effectif actif',T().length,new Set(T().map(u=>u.dept)).size+' pôle(s)','team')+kpi('blue','Communications',ms.length,'Sur la semaine','messages')+kpi('purple','Actions clés',t.length,dn+' validée(s)','tasks')+kpi('amber','Validations à traiter',pend().length,t.filter(x=>x.st=='review').length+' en attente au total','review'):
+kpi('green','Communications reçues',ms.length,'Sur la semaine','messages')+kpi('blue','Mes actions',t.length,dn+' validée(s)','tasks')+kpi('purple','À valider',t.filter(x=>x.st=='review').length,'En attente de retour','tasks')+kpi('amber','Mes projets',mySp().filter(s=>s.kind=='project').length,'Espaces de travail','projects');
+const c1=card('Communications récentes','',ms.slice(0,4).map(x=>`<div class="task-item" onclick="WF.go('messages')"><div class="task-text"><div class="task-name">${e(x.title)}</div><div class="task-meta">${m?e(x.aud)+' · ':''}${x.at}</div></div></div>`).join('')||emp('Aucune communication cette semaine.'),lnk('Voir tout','messages'));
+const c2=m?card('Effectif par pôle','Collaborateurs actifs hors direction',D.map((d,i)=>{const n=T().filter(u=>u.dept==d).length,dt=t.filter(x=>dept(x)==d);return`<div class="task-item" onclick="WF.go('tasks',{dept:'${i}'})"><div class="task-text"><div class="task-name">${d}</div><div class="task-meta">${dt.filter(x=>x.st=='done').length} / ${dt.length} actions validées</div></div><b>${n}</b></div>`}).join(''),lnk('Voir','team')):
+card('Mes actions clés','',t.slice(0,5).map(x=>`<div class="task-item" onclick="WF.go('tasks')"><div class="task-text"><div class="task-name">${e(x.title)}</div><div class="task-meta">${fd(x.due)}</div></div>${badge(x.st)}</div>`).join('')||emp('Aucune action attribuée.'),lnk('Voir','tasks'));
+const c3=card(m?'Orientations de la semaine':'Mon objectif','',`<div class="detail-label">${m?'Objectif global':e(U.dept)}</div><p class="pre" style="font-weight:600;margin:6px 0 14px">${e(goal(m?'Global':U.dept)||'À définir.')}</p>`+(m?`<div class="task-meta">Actions validées ${dn} / ${t.length}</div>${bar(dn,t.length)}<div class="task-meta" style="margin-top:10px">Bloquées : <b>${bl}</b> · Échéance dépassée : <b>${t.filter(late).length}</b></div>`:`<div class="detail-label">Objectif global</div><p class="pre">${e(goal('Global')||'Non renseigné')}</p>`),lnk('Voir','goals'));
+const q=m?`<div class="filter-row"><button class="filter-pill active" onclick="WF.open('msg')">+ Nouvelle communication</button><button class="filter-pill" onclick="WF.open('user')">+ Créer un compte</button><button class="filter-pill" onclick="WF.open('space:group')">+ Créer un groupe</button><button class="filter-pill" onclick="WF.go('drive')">Drive interne</button></div>`:'';
+const sps=mySp().slice(0,8).map(s=>{const st=t.filter(x=>x.sp.includes(s.id));return`<div class="team-card" onclick="WF.go('tasks',{space:'${s.id}'})"><div class="team-avatar" style="background:var(--black)">${s.kind=='project'?'P':'G'}</div><div class="team-name">${e(s.name)}</div><div class="team-role">${KL(s.kind)}</div><div class="team-stats"><div class="team-stat"><strong>${mem(s).length}</strong>membres</div><div class="team-stat"><strong>${st.filter(x=>x.st=='done').length}/${st.length}</strong>validées</div></div></div>`}).join('')||emp('Aucun groupe ou projet.');
+const v=m?card('Validations à traiter','',pend().slice(0,5).map(x=>`<div class="task-item" onclick="WF.go('review')"><div class="task-text"><div class="task-name">${e(x.title)}</div><div class="task-meta">${dept(x)}</div></div>${badge('review')}</div>`).join('')||emp('Aucune validation à traiter pour votre rôle.'),lnk('Voir tout','review'))+'<div style="height:16px"></div>':'';
+return hero+q+`<div class="kpi-grid">${k}</div><div class="dashboard-grid-3">${c1}${c2}${c3}</div>${v}<div class="section-header"><div class="section-title">Projets & groupes</div></div><div class="team-grid">${sps}</div>`},
+team(){const u=T(),i=`<table class="data-table"><thead><tr><th>Collaborateur</th><th>Pôle</th><th>Email</th><th>Espaces</th></tr></thead><tbody>${u.map(x=>`<tr><td class="name-cell">${e(x.name)}</td><td>${e(x.dept)}</td><td class="muted">${e(x.email)}</td><td class="muted">${S.spaces.filter(s=>s.on&&s.m.includes(x.id)).map(s=>e(s.name)).join(', ')||'—'}</td></tr>`).join('')}</tbody></table>${u.length?'':emp('Aucun collaborateur créé.')}`;
+return`<div class="dashboard-grid">${card('Effectif actif','Collaborateurs actifs hors CEO et RO : '+u.length,D.map(d=>{const n=u.filter(x=>x.dept==d).length;return`<div class="perf-row"><div class="perf-name">${d}</div><div class="perf-bar-wrap">${bar(n,u.length)}</div><div class="perf-val">${n}</div></div>`}).join(''))}${card('Direction','',S.users.filter(x=>x.role!='team'&&x.on).map(x=>`<div class="task-item"><div class="task-text"><div class="task-name">${e(x.name)}</div><div class="task-meta">${RL[x.role]}</div></div></div>`).join(''))}</div>`+card('Collaborateurs','',i)},
+goals(){const ds=['Global',...D];return card('Objectifs de la semaine','Définis par semaine, par pôle',mg()?ds.map(d=>`<form onsubmit="return WF.F(event,'goal')"><input type="hidden" name="dept" value="${e(d)}">${ta('body',d,goal(d))}<button class="topbar-btn btn-primary">Enregistrer</button></form>`).join('<hr style="border:0;border-top:1px solid var(--gray-100);margin:14px 0">'):['Global',U.dept].map(d=>`<div class="detail-label">${e(d)}</div><p class="pre" style="margin:4px 0 16px">${e(goal(d)||'Objectif à définir')}</p>`).join(''))},
+messages(){const ms=msgs();return card('Communications · '+ms.length,'Publication unique, destinataires dédupliqués et figés à l’envoi',ms.map(m=>`<details style="padding:12px 0;border-bottom:1px solid var(--gray-100)" ${mg()?'':'open'}><summary><b>${e(m.title)}</b> <span class="muted" style="color:var(--gray-400);font-size:11px">${m.at}</span></summary><div class="task-meta">${mg()?e(m.aud)+' · '+m.rec.length+' destinataire(s) · ':''}${e(nm(m.from))}</div><p class="pre" style="margin:8px 0">${e(m.body)}</p>${links(m.links)}${!mg()?S.replies.filter(r=>r.mid==m.id&&r.uid==U.id).map(r=>`<p class="pre" style="background:var(--gray-50);padding:8px;border-radius:8px;margin-top:6px">${e(r.body)} <small>${r.at}</small></p>`).join('')+`<form onsubmit="return WF.F(event,'reply')"><input type="hidden" name="id" value="${m.id}">${ta('body','Réponse privée au responsable opérationnel')}<button class="topbar-btn btn-primary">Envoyer</button></form>`:U.role=='ro'?S.replies.filter(r=>r.mid==m.id).map(r=>`<p class="pre" style="background:var(--gray-50);padding:8px;border-radius:8px;margin-top:6px"><b>${e(nm(r.uid))}</b> : ${e(r.body)}</p>`).join(''):''}</details>`).join('')||emp('Aucune communication cette semaine.'))},
+private(){const p=S.priv.filter(x=>mg()||x.uid==U.id).sort((a,b)=>b.id-a.id);return card('Messages privés','Échanges uniquement entre le collaborateur et le Responsable opérationnel',`<form onsubmit="return WF.F(event,'priv')">${mg()?sg('Collaborateur','person',Object.fromEntries(T().map(u=>[u.id,u.name]))):''}${ta('body','Message')}<button class="topbar-btn btn-primary">Envoyer</button></form><div style="margin-top:18px">${p.map(x=>`<div class="task-item"><div class="task-text"><div class="task-name">${e(nm(x.from))} → ${x.from==x.uid?'Responsable opérationnel':e(nm(x.uid))}</div><p class="pre">${e(x.body)}</p><div class="task-meta">${x.at}</div></div></div>`).join('')||emp('Aucun message.')}</div>`)},
+spaces(k){const l=S.spaces.filter(s=>s.on&&s.kind==k&&(mg()||s.m.includes(U.id)));return l.map(s=>`<div class="card" style="margin-bottom:12px"><div class="card-header"><div><div class="card-title">${e(s.name)}</div><div class="card-sub">${mem(s).length} membre(s) : ${mem(s).map(nm).map(e).join(', ')||'—'}</div></div><div>${mg()?`<button class="topbar-btn btn-outline" onclick="WF.open('space:${k}',${s.id})">Modifier</button> `:''}<button class="topbar-btn btn-outline" onclick="WF.go('tasks',{space:'${s.id}'})">Actions</button></div></div><div class="card-body pre">${e(s.desc)||'<span class="muted">Sans description.</span>'}</div></div>`).join('')||card('Aucun espace','',emp('Aucun '+KL(k).toLowerCase()+' disponible.'))},
+projects(){return VW.spaces('project')},groups(){return VW.spaces('group')},
+drive(){const r=res();return`<div class="team-grid">${r.map(x=>`<div class="card"><div class="card-body"><span class="service-tag">${e(x.cat)}</span><div class="card-title" style="margin:10px 0 4px">${e(x.title)}</div><p class="pre task-meta">${e(x.desc)}</p><div class="task-meta">${x.vis=='all'?'Toutes les équipes':x.vis.startsWith('dept:')?e(x.vis.slice(5)):e((sp(x.vis.slice(6))||{}).name||'Espace')}</div><p style="margin-top:10px"><a href="${e(x.url)}" target="_blank" rel="noopener noreferrer">Ouvrir la ressource ↗</a></p>${mg()?`<button class="topbar-btn btn-outline" style="margin-top:8px" onclick="WF.X.resOff(${x.id})">Retirer</button>`:''}</div></div>`).join('')}</div>${r.length?'':card('Bibliothèque interne','Liens vers Google Drive : les autorisations Google restent indépendantes',emp('Aucune ressource disponible.'))}`},
+tasks(){let t=vt();const m=mg(),sps=mySp();if(m){t=t.filter(x=>(!FL.dept||dept(x)==D[FL.dept])&&(!FL.space||x.sp.includes(+FL.space))&&(!FL.kind||tsp(x).some(s=>s.kind==FL.kind)));}
+const c=s=>t.filter(x=>x.st==s).length,f=m?`<div class="card" style="margin-bottom:16px"><div class="card-body form-row" style="grid-template-columns:1fr 1fr 1.5fr"><div>${sel('d',{'':'Tous les pôles',...Object.fromEntries(D.map((d,i)=>[i,d]))},FL.dept,'onchange="WF.fl(\'dept\',this.value)"')}</div><div>${sel('k',{'':'Projets & groupes',project:'Projets',group:'Groupes'},FL.kind,'onchange="WF.fl(\'kind\',this.value)"')}</div><div>${sel('s',{'':'Tous les espaces',...Object.fromEntries(sps.map(s=>[s.id,KL(s.kind)+' · '+s.name]))},FL.space,'onchange="WF.fl(\'space\',this.value)"')}</div></div></div><div class="inv-status">${[['blue','Actions',t.length],['green','Validées',c('done')],['amber','À valider',c('review')],['red','Bloquées',c('blocked')]].map(([a,b,v])=>`<div class="inv-stat-box ${a}"><div class="inv-stat-label">${b}</div><div class="inv-stat-val">${v}</div></div>`).join('')}</div>`:'';
+return f+(t.map(x=>TK(x,sps)).join('')||card('Actions','',emp('Aucune action pour cette semaine.')))},
+review(){const t=pend();return t.map(x=>TK(x,[])).join('')||card('Validations','CEO : Développement · RO : autres pôles',emp('Aucune validation à traiter.'))},
+recurring(){return card('Modèles d’actions régulières','Une génération par semaine et par modèle',`<button class="topbar-btn btn-primary" onclick="WF.X.gen()">Générer les actions de cette semaine</button><table class="data-table" style="margin-top:14px"><tbody>${S.tpl.filter(t=>t.on).map(t=>`<tr><td class="name-cell">${e(t.title)}<div class="muted" style="font-size:11px">${e(t.detail)}</div></td><td>${e(nm(t.uid))}</td><td class="muted">${t.sp.map(i=>e((sp(i)||{}).name)).join(', ')}</td><td><button class="topbar-btn btn-outline" onclick="WF.X.tplOff(${t.id})">Désactiver</button></td></tr>`).join('')}</tbody></table>${S.tpl.some(t=>t.on)?'':emp('Aucun modèle actif.')}`)},
+reports(){return U.role=='team'?card('Mon analyse de la semaine','',`<form onsubmit="return WF.F(event,'rem')">${ta('body','Remarques et suggestions',S.rem[W+'|'+U.id]||'')}<button class="topbar-btn btn-primary">Enregistrer</button></form>`):card('Analyses des collaborateurs','',Object.entries(S.rem).filter(([k])=>k.startsWith(W+'|')).map(([k,b])=>`<p class="pre" style="margin:8px 0"><b>${e(nm(k.split('|')[1]))}</b> — ${e(b)}</p>`).join('')||emp('Aucune analyse cette semaine.'))},
+admin(){const ed=(a)=>a.id!=U.id&&(U.role=='ceo'&&a.role!='ceo'||U.role=='ro'&&a.role=='team');return card('Comptes','Le CEO gère la direction ; le RO gère les collaborateurs',`<table class="data-table"><thead><tr><th>Nom</th><th>Rôle</th><th>Pôle</th><th>Accès</th><th></th></tr></thead><tbody>${S.users.filter(a=>U.role=='ceo'||a.role=='team').map(a=>`<tr><td class="name-cell">${e(a.name)}<div class="muted" style="font-size:11px">${e(a.email)}</div></td><td>${RL[a.role].split(' — ')[0]}</td><td>${e(a.dept||'—')}</td><td><span class="status-badge badge-${a.on?'active':'cancel'}">${a.on?'Actif':'Désactivé'}</span></td><td>${ed(a)?`<button class="topbar-btn btn-outline" onclick="WF.open('edit',${a.id})">Modifier</button> <button class="topbar-btn btn-outline" onclick="WF.open('reset',${a.id})">Mot de passe</button>`:''}</td></tr>`).join('')}</tbody></table>`)},
+account(){return card('Changer mon mot de passe','12 caractères minimum',`<form onsubmit="return WF.F(event,'pw')">${inp('old','Mot de passe actuel','','password')}${inp('p','Nouveau mot de passe','','password')}<button class="topbar-btn btn-primary">Modifier</button></form>`)+'<div style="height:16px"></div>'+card('Sauvegarde & session','Les données sont enregistrées dans ce navigateur',`<button class="topbar-btn btn-outline" onclick="WF.exp()">⬆ Exporter une sauvegarde JSON</button> ${U.role=='ceo'?`<label class="topbar-btn btn-outline" style="display:inline-flex">⬇ Importer<input type="file" accept=".json" hidden onchange="WF.imp(this)"></label>`:''} <button class="topbar-btn btn-primary" onclick="WF.X.logout()">Déconnexion</button>`)}};
+function TK(x,sps){const o=U.role=='team',u=x.uid,s=tsp(x).map(s=>e(s.name)).join(' / '),ok=U.role=='ro'&&dept(x)!='Développement'||U.role=='ceo'&&dept(x)=='Développement';
+return`<div class="card" style="margin-bottom:12px"><div class="card-header"><div><div class="card-title">${e(x.title)}</div><div class="card-sub">${e(nm(u))} · ${e(dept(x))} · échéance ${fd(x.due)}${s?' · '+s:''}${late(x)?' · <b style="color:#e53e3e">en retard</b>':''}</div></div>${badge(x.st)}</div><div class="card-body"><p class="pre">${e(x.detail)}</p>${o&&x.st!='done'?`<form onsubmit="return WF.F(event,'submit')"><input type="hidden" name="id" value="${x.id}">${ta('links','Liens Drive ou externes',x.links)}${ta('note','Remarques / blocages',x.note)}<div class="form-row"><label class="chk"><input type="checkbox" name="rv" ${x.st=='review'?'checked':''}> Tâche terminée, à valider</label>${sel('os',{todo:'À faire',doing:'En cours',blocked:'Bloquée'},x.st)}</div><button class="topbar-btn btn-primary">Enregistrer</button></form>`:links(x.links)+`<p class="pre task-meta">${e(x.note)}</p>`}${x.fb?`<p class="pre" style="background:var(--gray-50);padding:8px;border-radius:8px;margin-top:8px"><b>Retour :</b> ${e(x.fb)}</p>`:''}${ok&&x.st=='review'?`<form onsubmit="return WF.F(event,'validate')"><input type="hidden" name="id" value="${x.id}">${ta('fb','Retour')}${sel('st',{done:'Valider',correction:'À corriger'})}<button class="topbar-btn btn-primary" style="margin-top:10px">Confirmer</button></form>`:''}${!o&&sps.length&&V=='tasks'?`<details style="margin-top:10px"><summary>Associer aux projets / groupes</summary><form onsubmit="return WF.F(event,'tsp')"><input type="hidden" name="id" value="${x.id}">${spc(x.sp,sps)}<button class="topbar-btn btn-outline">Enregistrer</button></form></details>`:''}</div></div>`}
+const spc=(sel_,l=S.spaces.filter(s=>s.on))=>l.length?`<div class="form-group"><label class="form-label">Projets et groupes associés (le collaborateur doit en être membre)</label><div class="fg">${l.map(s=>chk('sp[]',s.id,KL(s.kind)+' · '+s.name,sel_.includes(s.id))).join('')}</div></div>`:'';
+const tm=()=>Object.fromEntries(T().map(u=>[u.id,u.name+' · '+u.dept]));
+X.open=(k,i)=>{need('ceo','ro');const[a,b]=k.split(':');
+if(a=='msg')M('Nouvelle communication',frm('msg',inp('title','Sujet')+`<div class="form-group"><label class="form-label">Destinataires</label><div class="fg">${chk('aud[]','all','Toutes les équipes')}${D.map(d=>chk('aud[]','dept:'+d,'Pôle · '+d)).join('')}${S.spaces.filter(s=>s.on).map(s=>chk('aud[]','space:'+s.id,KL(s.kind)+' · '+s.name)).join('')}${T().map(u=>chk('aud[]','person:'+u.id,u.name)).join('')}</div></div>`+ta('body','Message')+ta('links','Liens (un par ligne)'),'Publier'));
+if(a=='user')M('Créer un compte',frm('user',inp('name','Nom et prénom')+inp('email','Email','','email')+inp('p','Mot de passe initial (12 car. min.)','','password')+sg('Rôle','role',U.role=='ceo'?{team:'Collaborateur',ro:'Responsable opérationnel',ceo:'CEO'}:{team:'Collaborateur'})+sg('Pôle (collaborateurs)','dept',Object.fromEntries(D.map(d=>[d,d]))),'Créer'));
+if(a=='edit'){const u=S.users.find(x=>x.id==i);M('Modifier '+u.name,frm('edit',`<input type="hidden" name="id" value="${u.id}">`+inp('name','Nom',u.name)+inp('email','Email',u.email,'email')+sg('Pôle','dept',Object.fromEntries(D.map(d=>[d,d])),u.dept)+(U.role=='ceo'?sg('Rôle','role',{team:'Collaborateur',ro:'Responsable opérationnel'},u.role)+sg('Accès','on',{1:'Actif',0:'Désactivé'},u.on?1:0):'')))}
+if(a=='reset')M('Réinitialiser le mot de passe',frm('reset',`<input type="hidden" name="id" value="${i}">`+inp('p','Nouveau mot de passe (12 car. min.)','','password'),'Réinitialiser'));
+if(a=='space'){const s=i?sp(i):{name:'',desc:'',m:[]};M((i?'Modifier le ':'Nouveau ')+KL(b).toLowerCase(),frm('space',`<input type="hidden" name="kind" value="${b}"><input type="hidden" name="id" value="${i||''}">`+inp('name','Nom',s.name)+ta('desc','Description',s.desc)+`<div class="form-group"><label class="form-label">Membres</label><div class="fg">${T().map(u=>chk('m[]',u.id,u.name+' · '+u.dept,s.m.includes(u.id))).join('')}</div></div>`))}
+if(a=='res')M('Ajouter une ressource',frm('res',inp('title','Nom')+inp('url','Lien HTTPS','','url')+sg('Catégorie','cat',Object.fromEntries(CT.map(c=>[c,c])))+sg('Visibilité','vis',{all:'Toutes les équipes',...Object.fromEntries(D.map(d=>['dept:'+d,d])),...Object.fromEntries(S.spaces.filter(s=>s.on).map(s=>['space:'+s.id,KL(s.kind)+' · '+s.name]))})+ta('desc','Description'),'Ajouter'));
+if(a=='task'||a=='tpl')M(a=='task'?'Attribuer une action clé':'Nouveau modèle récurrent',frm(a,sg('Collaborateur','uid',tm())+inp('title','Intitulé')+ta('detail',a=='task'?'Résultat attendu':'Consignes')+(a=='task'?inp('due','Échéance',add(W,4),'date'):'')+spc([])))};
+const own=(uid,sps)=>{const u=T().find(x=>x.id==uid);if(!u)throw Error('Collaborateur invalide.');sps.forEach(i=>{const s=sp(i);if(!s||!s.on||!s.m.includes(uid))throw Error('Le collaborateur doit être membre des projets ou groupes sélectionnés.')})},
+A=v=>(v||[]).map(Number);
+Object.assign(X,{
+async setup(d){if(S)throw Error('Déjà installé.');okMail(d.email);okPw(d.p);S={n:2,users:[{id:1,name:d.name,email:d.email.toLowerCase(),h:await H(d.email,d.p),role:'ceo',dept:'',on:1}],goals:{},msgs:[],replies:[],tpl:[],tasks:[],rem:{},spaces:[],res:[],priv:[]};U=S.users[0];X.sess()},
+async login(d){const u=S.users.find(x=>x.email==d.email.toLowerCase()&&x.on);if(!u||u.h!=await H(d.email,d.p))throw Error('Identifiants incorrects.');U=u;X.sess()},
+sess(){try{sessionStorage.setItem(KEY+'u',U.id)}catch(x){}$('wfL').style.display='none';V='dashboard';go('dashboard')},
+logout(){try{sessionStorage.removeItem(KEY+'u')}catch(x){}U=null;location.reload()},
+async user(d){need('ceo','ro');okMail(d.email);okPw(d.p);if(!(U.role=='ceo'?['ceo','ro','team']:['team']).includes(d.role))throw Error('Rôle non autorisé.');if(S.users.some(x=>x.email==d.email.toLowerCase()))throw Error('Cette adresse email existe déjà.');S.users.push({id:id(),name:d.name,email:d.email.toLowerCase(),h:await H(d.email,d.p),role:d.role,dept:d.role=='team'?d.dept:'',on:1})},
+edit(d){const a=S.users.find(x=>x.id==d.id);need('ceo','ro');if(!a||a.id==U.id||!(U.role=='ceo'&&a.role!='ceo'||U.role=='ro'&&a.role=='team'))throw Error('Compte non autorisé.');okMail(d.email);if(S.users.some(x=>x.id!=a.id&&x.email==d.email.toLowerCase()))throw Error('Cette adresse email existe déjà.');if(U.role=='ceo'){a.role=d.role;a.on=+d.on}Object.assign(a,{name:d.name,email:d.email.toLowerCase(),dept:a.role=='team'?d.dept:''})},
+async reset(d){const a=S.users.find(x=>x.id==d.id);if(!a||a.id==U.id||!(U.role=='ceo'&&a.role!='ceo'||U.role=='ro'&&a.role=='team'))throw Error('Compte non autorisé.');okPw(d.p);a.h=await H(a.email,d.p)},
+async pw(d){if(U.h!=await H(U.email,d.old))throw Error('Mot de passe actuel invalide.');okPw(d.p);U.h=await H(U.email,d.p)},
+goal(d){need('ceo','ro');S.goals[W+'|'+d.dept]=d.body},
+msg(d){need('ceo','ro');if(!d.title||!d.body||!(d.aud||[]).length)throw Error('Sujet, message et destinataires obligatoires.');let r=[],l=[];for(const t of d.aud){const[a,b]=[t.split(':')[0],t.slice(t.indexOf(':')+1)];if(t=='all'){r.push(...T().map(u=>u.id));l.push('Toutes les équipes')}else if(a=='dept'){l.push(b);r.push(...T().filter(u=>u.dept==b).map(u=>u.id))}else if(a=='space'){const s=sp(+b);l.push(KL(s.kind)+' : '+s.name);r.push(...mem(s))}else{l.push(nm(+b));r.push(+b)}}r=[...new Set(r)].filter(i=>T().some(u=>u.id==i));if(!r.length)throw Error('Aucun collaborateur actif dans les destinataires.');S.msgs.push({id:id(),w:W,from:U.id,title:d.title,body:d.body,links:d.links,aud:l.join(' · '),rec:r,at:now()})},
+reply(d){need('team');const m=S.msgs.find(x=>x.id==d.id&&x.rec.includes(U.id));if(!m||!d.body)throw Error('Réponse invalide.');S.replies.push({id:id(),mid:m.id,uid:U.id,body:d.body,at:now()})},
+priv(d){need('team','ro');const u=U.role=='team'?U.id:+d.person;if(!T().some(x=>x.id==u)||!d.body)throw Error('Message invalide.');S.priv.push({id:id(),uid:u,from:U.id,body:d.body,at:now()})},
+space(d){need('ceo','ro');const m=A(d.m);m.forEach(i=>{if(!T().some(u=>u.id==i))throw Error('Membre invalide.')});if(S.spaces.some(s=>s.kind==d.kind&&s.name.toLowerCase()==d.name.toLowerCase()&&s.id!=d.id))throw Error('Ce nom existe déjà.');if(d.id){Object.assign(sp(+d.id),{name:d.name,desc:d.desc,m})}else S.spaces.push({id:id(),kind:d.kind,name:d.name,desc:d.desc,m,on:1})},
+res(d){need('ceo','ro');if(!/^https:\/\//i.test(d.url))throw Error('Fournir un lien HTTPS.');S.res.push({id:id(),title:d.title,cat:d.cat,url:d.url,desc:d.desc,vis:d.vis,on:1})},
+resOff(i){need('ceo','ro');S.res.find(r=>r.id==i).on=0;save();R()},
+task(d){need('ceo','ro');const s=A(d.sp);own(+d.uid,s);S.tasks.push({id:id(),w:W,uid:+d.uid,title:d.title,detail:d.detail,due:d.due,st:'todo',links:'',note:'',fb:'',tpl:0,sp:s})},
+tpl(d){need('ceo','ro');const s=A(d.sp);own(+d.uid,s);S.tpl.push({id:id(),uid:+d.uid,title:d.title,detail:d.detail,on:1,sp:s})},
+tplOff(i){S.tpl.find(t=>t.id==i).on=0;save();R()},
+gen(){need('ceo','ro');let n=0;S.tpl.filter(t=>t.on&&T().some(u=>u.id==t.uid)).forEach(t=>{if(S.tasks.some(x=>x.w==W&&x.tpl==t.id))return;S.tasks.push({id:id(),w:W,uid:t.uid,title:t.title,detail:t.detail,due:add(W,4),st:'todo',links:'',note:'',fb:'',tpl:t.id,sp:t.sp.filter(i=>{const s=sp(i);return s&&s.on&&s.m.includes(t.uid)})});n++});save();R();toast(n+' action(s) générée(s)')},
+tsp(d){need('ceo','ro');const t=S.tasks.find(x=>x.id==d.id),s=A(d.sp);own(t.uid,s);t.sp=s},
+submit(d){need('team');const t=S.tasks.find(x=>x.id==d.id&&x.uid==U.id&&x.st!='done');if(!t)throw Error('Action introuvable.');Object.assign(t,{st:d.rv?'review':d.os,links:d.links,note:d.note})},
+validate(d){const t=S.tasks.find(x=>x.id==d.id);if(!t||t.st!='review'||!(U.role=='ro'&&dept(t)!='Développement'||U.role=='ceo'&&dept(t)=='Développement'))throw Error('Validation non autorisée.');t.st=d.st;t.fb=d.fb},
+rem(d){need('team');S.rem[W+'|'+U.id]=d.body}});
+window.WF={go,X,CM:()=>$('wfM').classList.remove('open'),open:X.open,wk:n=>{W=n?add(W,n):mon(new Date());R()},fl:(k,v)=>{FL[k]=v;R()},
+async F(ev,a){ev.preventDefault();const f=new FormData(ev.target),d={};for(const k of new Set(f.keys()))d[k.replace('[]','')]=k.endsWith('[]')?f.getAll(k):f.get(k);try{await X[a](d);if(S)save();WF.CM();if(a=='setup'||a=='login')return;R();toast('Enregistré.')}catch(x){toast('⚠ '+x.message)}return false},
+exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='skaii-crm-sauvegarde-'+today()+'.json';a.click()},
+imp(i){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.users)throw 0;S=d;save();location.reload()}catch(x){toast('Fichier invalide')}};r.readAsText(i.files[0])}};
+function boot(){const l=$('wfL');l.querySelector('.modal-title').textContent=S?'Connexion':'Installation — créer le compte CEO';
+$('wfLB').innerHTML=S?frm('login',inp('email','Adresse email','','email')+inp('p','Mot de passe','','password'),'Se connecter').replace(/<button type="button".*?<\/button>/,''):frm('setup',inp('name','Nom du CEO')+inp('email','Adresse email','','email')+inp('p','Mot de passe (12 caractères minimum)','','password'),'Créer le compte CEO').replace(/<button type="button".*?<\/button>/,'');
+try{const i=sessionStorage.getItem(KEY+'u');if(S&&i){U=S.users.find(u=>u.id==i&&u.on);if(U)X.sess()}}catch(x){}}
+window.addEventListener('DOMContentLoaded',boot);
+const nv=window.navigate;window.navigate=function(p,el){if(U&&U.role=='team')return;$('primaryBtn').style.display='';$('primaryBtn').onclick=window.openModal;$('page-wf').classList.remove('active');document.querySelectorAll('#wfNav .nav-item').forEach(x=>x.classList.remove('active'));nv(p,el)};
+})();
+
+</script>
+</body>
+</html>
